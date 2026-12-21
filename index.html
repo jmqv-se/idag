@@ -194,9 +194,9 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
    <label class="row"><span class="k">Till</span><input id="fTo" type="date"></label>
    <label class="row"><span class="k">Upprepa varje år</span><input id="fRep" type="checkbox" class="switch"></label>
   </div>
-  <p class="hint">Lämna "Till" tomt om det bara är en dag. Dagarna sparas bara på den här telefonen.</p>
+  <p class="hint">Fyll i "Till" för en period, till exempel ett lov. Lämna det tomt om det bara är en dag. Dagarna sparas bara på den här telefonen.</p>
   <p class="err" id="fErr" role="alert"></p>
-  <div class="card"><button type="button" id="fDel" class="del" hidden>Ta bort dagen</button></div>
+  <div class="card"><button type="button" id="fDel" class="del" hidden>Ta bort</button></div>
  </form>
 </dialog>
 <nav class="dots" aria-label="Sidor"><button data-p="0" aria-label="Historia"></button><button data-p="1" aria-label="Idag"></button><button data-p="2" aria-label="Kommande"></button></nav>
@@ -373,7 +373,7 @@ function renderUpcoming() {
   const nx = items.find(x => days(x) > 0) || items[0];
   $('nextHero').innerHTML = nx ? '<div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div>' : '';
   $('upList').innerHTML = items.map(x => {
-    const k = days(x), tags = x[4] ? ['Egen dag', span(x) || WD[x[0].getDay()]] : [WD[x[0].getDay()], x[2] ? 'röd dag' : ''];
+    const k = days(x), tags = x[4] ? [x[4].len ? 'Egen period' : 'Egen dag', span(x) || WD[x[0].getDay()]] : [WD[x[0].getDay()], x[2] ? 'röd dag' : ''];
     const txt = tags.filter(Boolean).join(' · '), tag = x[4] ? 'button' : 'div';
     return '<' + tag + ' class="up' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '"><div class="cal' + (x[2] ? ' red' : x[4] ? ' own' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(status(x)) + '</div></' + tag + '>';
   }).join('');
@@ -385,16 +385,27 @@ let editing = null;
 function openSheet(id) {
   const o = own.find(x => x.id === id);
   editing = o ? o.id : null;
-  $('sheetTitle').textContent = o ? 'Ändra dag' : 'Ny dag';
+
   $('fName').value = o ? o.n : '';
   $('fFrom').value = o ? o.f : iso(new Date());
   $('fTo').value = o ? (o.t || '') : '';
   $('fRep').checked = o ? !!o.r : false;
   $('fDel').hidden = !o;
   $('fErr').textContent = '';
+  sheetKind(!!o);
   try { sheet.showModal(); } catch (_) { sheet.setAttribute('open', ''); }
   setTimeout(() => { if (!o) $('fName').focus(); }, 50);
 }
+function sheetKind(isEdit) {
+  if (isEdit !== undefined) sheet.dataset.edit = isEdit ? '1' : '';
+  const f = $('fFrom').value, t = $('fTo').value, per = !!t && t !== f, word = per ? 'period' : 'dag';
+  $('sheetTitle').textContent = (sheet.dataset.edit ? 'Ändra ' : 'Ny ') + word;
+  $('fDel').textContent = 'Ta bort ' + (per ? 'perioden' : 'dagen');
+}
+$('fFrom').addEventListener('input', () => sheetKind());
+$('fTo').addEventListener('input', () => sheetKind());
+$('fFrom').addEventListener('change', () => sheetKind());
+$('fTo').addEventListener('change', () => sheetKind());
 function closeSheet() { try { sheet.close(); } catch (_) { sheet.removeAttribute('open'); } }
 function saveOwn() { store.set('idag-egna', own); render(); }
 $('addBtn').onclick = () => openSheet(null);
