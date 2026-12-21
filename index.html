@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Idag</title>
-<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar samt historiska händelser och kända personer födda samma dag. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
+<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum på tre sidor man sveper mellan: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar historiska händelser och kända personer födda samma dag, samt en nedräkning till kommande helg- och specialdagar. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
 <meta name="description" content="Kul fakta om dagens datum: namnsdag, dagsljus, månfas och historiska händelser.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,9 +25,31 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);
  font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",sans-serif;letter-spacing:-.01em}
-main{max-width:680px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#pager{display:flex;height:100vh;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+#pager::-webkit-scrollbar{display:none}
+.page{flex:0 0 100%;height:100%;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-align:start;scroll-snap-stop:always;-webkit-overflow-scrolling:touch}
+.inner{max-width:680px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(72px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.dots{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;padding:0 6px;border-radius:22px;background:light-dark(#f2f2f7cc,#1c1c1ecc);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 1px 6px #0000001a}
+.dots button{width:28px;height:36px;display:grid;place-items:center}
+.dots button::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink);opacity:.3;transition:opacity .2s}
+.dots button[aria-current=true]::after{opacity:1}
+.hero{padding:16px}
+.hero .n{font-size:28px;font-weight:700;line-height:1.15}
+.hero .c{margin-top:2px;color:var(--dim)}
+.hero .c b{color:var(--orange);font-weight:600}
+.up{display:flex;align-items:center;gap:12px;padding:10px 16px;position:relative}
+.up+.up::before{content:"";position:absolute;top:0;left:72px;right:0;border-top:.5px solid var(--sep)}
+.cal{flex:none;width:44px;border-radius:9px;overflow:hidden;text-align:center;background:var(--fill)}
+.cal span{display:block;font-size:10px;font-weight:600;text-transform:uppercase;line-height:16px;color:#fff;background:#8e8e93}
+.cal b{display:block;font-size:20px;line-height:26px;font-weight:600}
+.cal.red span{background:#ff3b30}
+.up .t{flex:1}
+.up .t small{display:block;font-size:13px;color:var(--dim)}
+.up .d{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.up .d.soon{color:var(--orange);font-weight:600}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 4px 4px}
 h1{margin:0;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:.01em}
 .sub{margin:0 4px 16px;color:var(--dim);font-size:17px}
@@ -81,13 +103,30 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
 </style>
 </head>
 <body>
-<main>
+<div id="pager">
+<section class="page" id="pHist" aria-label="Hände den här dagen"><div class="inner">
+ <header>
+  <h1>Historia</h1>
+  <div class="nav">
+   <button class="icon" data-step="-1" aria-label="Föregående dag"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <button class="icon" data-step="1" aria-label="Nästa dag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+ </header>
+ <p class="sub" id="histDate"></p>
+ <div class="segs">
+  <div class="seg" role="group" aria-label="Visa"><button data-t="events" aria-pressed="true">Händelser</button><button data-t="births" aria-pressed="false">Födda</button></div>
+  <div class="seg" role="group" aria-label="Språk"><button data-l="sv" aria-pressed="true">SV</button><button data-l="en" aria-pressed="false">EN</button></div>
+ </div>
+ <div class="card" id="hist"><div class="msg">Laddar…</div></div>
+ <p class="foot">Historiska händelser kommer från Wikipedia och sparas så att de går att läsa utan nätet. Namnsdagar enligt Svenska Akademiens almanacka.</p>
+</div></section>
+<section class="page" id="pToday" aria-label="Idag"><div class="inner">
  <header>
   <h1 id="title">Idag</h1>
   <div class="nav">
    <button class="today" id="todayBtn" hidden>Idag</button>
-   <button class="icon" id="prevBtn" aria-label="Föregående dag"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-   <button class="icon" id="nextBtn" aria-label="Nästa dag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+   <button class="icon" data-step="-1" aria-label="Föregående dag"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <button class="icon" data-step="1" aria-label="Nästa dag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
  </header>
  <p class="sub" id="dateLine"></p>
@@ -113,14 +152,17 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Om dagen</h2>
  <div class="card" id="facts"></div>
 
- <h2>Hände den här dagen</h2>
- <div class="segs">
-  <div class="seg" role="group" aria-label="Visa"><button data-t="events" aria-pressed="true">Händelser</button><button data-t="births" aria-pressed="false">Födda</button></div>
-  <div class="seg" role="group" aria-label="Språk"><button data-l="sv" aria-pressed="true">SV</button><button data-l="en" aria-pressed="false">EN</button></div>
- </div>
- <div class="card" id="hist"><div class="msg">Laddar…</div></div>
- <p class="foot">Historiska händelser kommer från Wikipedia och sparas så att de går att läsa utan nätet. Namnsdagar enligt Svenska Akademiens almanacka.</p>
-</main>
+</div></section>
+<section class="page" id="pNext" aria-label="Kommande dagar"><div class="inner">
+ <header><h1>Kommande</h1></header>
+ <p class="sub">Helg- och specialdagar, räknat från idag</p>
+ <div class="card hero" id="nextHero"></div>
+ <h2>Det kommande året</h2>
+ <div class="card" id="upList"></div>
+ <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka.</p>
+</div></section>
+</div>
+<nav class="dots" aria-label="Sidor"><button data-p="0" aria-label="Historia"></button><button data-p="1" aria-label="Idag"></button><button data-p="2" aria-label="Kommande"></button></nav>
 <script>
 {
 const NAMES = ["Nyårsdagen",["Svea"],["Alfred","Alfrida"],["Rut"],["Hanna","Hannele"],["Kasper","Melker","Baltsar"],["August","Augusta"],["Erland"],["Gunnar","Gunder"],["Sigurd","Sigbritt"],["Jan","Jannike"],["Frideborg","Fridolf"],["Knut"],["Felix","Felicia"],["Laura","Lorentz"],["Hjalmar","Helmer"],["Anton","Tony"],["Hilda","Hildur"],["Henrik","Henry"],["Fabian","Sebastian"],["Agnes","Agneta"],["Vincent","Viktor"],["Frej","Freja"],["Erika"],["Paul","Pål"],["Bodil","Boel"],["Göte","Göta"],["Karl","Karla"],["Diana"],["Gunilla","Gunhild"],["Ivar","Joar"],["Max","Maximilian"],"Kyndelsmässodagen",["Disa","Hjördis"],["Ansgar","Anselm"],["Agata","Agda"],["Dorotea","Doris"],["Rikard","Dick"],["Berta","Bert"],["Fanny","Franciska"],["Iris"],["Yngve","Inge"],["Evelina","Evy"],["Agne","Ove"],["Valentin"],["Sigfrid"],["Julia","Julius"],["Alexandra","Sandra"],["Frida","Fritiof"],["Gabriella","Ella"],["Vivianne"],["Hilding"],["Pia"],["Torsten","Torun"],["Mattias","Mats"],["Sigvard","Sivert"],["Torgny","Torkel"],["Lage"],["Maria","Maja"],"Skottdagen",["Albin","Elvira"],["Ernst","Erna"],["Gunborg","Gunvor"],["Adrian","Adriana"],["Tora","Tove"],["Ebba","Ebbe"],["Camilla"],["Siv","Saga"],["Torbjörn","Torleif"],["Edla","Ada"],["Edvin","Egon"],["Viktoria","Regina"],["Greger"],["Matilda","Maud"],["Kristoffer","Christel"],["Herbert","Gilbert"],["Gertrud"],["Edvard","Edmund"],["Josef","Josefina"],["Joakim","Kim"],["Bengt"],["Kennet","Kent"],["Gerda","Gerd"],["Gabriel","Rafael"],"Marie bebådelsedag",["Emanuel"],["Rudolf","Ralf"],["Malkolm","Morgan"],["Jonas","Jens"],["Holger","Holmfrid"],["Ester","Noa"],["Harald","Hervor"],["Gudmund","Ingemund"],["Ferdinand","Nanna"],["Marianne","Marlene"],["Irene","Irja"],["Vilhelm","William"],["Irma","Irmelin"],["Nadja","Tanja"],["Otto","Ottilia"],["Ingvar","Ingvor"],["Ulf","Ylva"],["Liv"],["Artur","Douglas"],["Tiburtius"],["Olivia","Oliver"],["Patrik","Patricia"],["Elias","Elis"],["Valdemar","Volmar"],["Olaus","Ola"],["Amalia","Amelie"],["Anneli","Annika"],["Allan","Glenn"],["Georg","Göran"],["Vega"],["Markus"],["Teresia","Terese"],["Engelbrekt"],["Ture","Tyra"],["Tyko"],["Mariana"],["Valborg"],["Filip","Filippa"],["John","Jane"],["Monika","Mona"],["Gotthard","Erhard"],["Marit","Rita"],["Carina","Carita"],["Åke"],["Reidar","Reidun"],["Esbjörn","Styrbjörn"],["Märta","Märit"],["Charlotta","Lotta"],["Linnea","Linn"],["Halvard","Halvar"],["Sofia","Sonja"],["Ronald","Ronny"],["Rebecka","Ruben"],["Erik"],["Maj","Majken"],["Karolina","Carola"],["Konstantin","Conny"],["Hemming","Henning"],["Desideria","Desirée"],["Ivan","Vanja"],["Urban"],["Vilhelmina","Vilma"],["Beda","Blenda"],["Ingeborg","Borghild"],["Yvonne","Jeanette"],["Vera","Veronika"],["Petronella","Pernilla"],["Gun","Gunnel"],["Rutger","Roger"],["Ingemar","Gudmar"],["Solbritt","Solveig"],["Bo"],["Gustav","Gösta"],["Robert","Robin"],["Eivor","Majvor"],["Börje","Birger"],["Svante","Boris"],["Bertil","Berthold"],["Eskil"],["Aina","Aino"],["Håkan","Hakon"],["Margit","Margot"],["Axel","Axelina"],["Torborg","Torvald"],["Björn","Bjarne"],["Germund","Görel"],["Linda"],["Alf","Alvar"],["Paulina","Paula"],["Adolf","Alice"],"Johannes Döparens dag",["David","Salomon"],["Rakel","Lea"],["Selma","Fingal"],["Leo"],["Peter","Petra"],["Elof","Leif"],["Aron","Mirjam"],["Rosa","Rosita"],["Aurora"],["Ulrika","Ulla"],["Laila","Ritva"],["Esaias","Jessika"],["Klas"],["Kjell"],["Jörgen","Örjan"],["André","Andrea"],["Eleonora","Ellinor"],["Herman","Hermine"],["Joel","Judit"],["Folke"],["Ragnhild","Ragnvald"],["Reinhold","Reine"],["Bruno"],["Fredrik","Fritz"],["Sara"],["Margareta","Greta"],["Johanna"],["Magdalena","Madeleine"],["Emma","Emmy"],["Kristina","Kerstin"],["Jakob"],["Jesper","Jasmine"],["Marta"],["Botvid","Seved"],["Olof","Olle"],["Algot"],["Helena","Elin"],["Per"],["Karin","Kajsa"],["Tage"],["Arne","Arnold"],["Ulrik","Alrik"],["Alfons","Inez"],["Dennis","Denise"],["Silvia","Sylvia"],["Roland"],["Lars"],["Susanna"],["Klara"],["Kaj"],["Uno"],["Stella","Estelle"],["Brynolf"],["Verner","Valter"],["Ellen","Lena"],["Magnus","Måns"],["Bernhard","Bernt"],["Jon","Jonna"],["Henrietta","Henrika"],["Signe","Signhild"],["Bartolomeus"],["Lovisa","Louise"],["Östen"],["Rolf","Raoul"],["Fatima","Leila"],["Hans","Hampus"],["Albert","Albertina"],["Arvid","Vidar"],["Sam","Samuel"],["Justus","Justina"],["Alfhild","Alva"],["Gisela"],["Adela","Heidi"],["Lilian","Lilly"],["Kevin","Roy"],["Alma","Hulda"],["Anita","Annette"],["Tord","Turid"],["Dagny","Helny"],["Åsa","Åslög"],["Sture"],["Ida","Ronja"],["Sigrid","Siri"],["Dag","Daga"],["Hildegard","Magnhild"],["Orvar"],["Fredrika"],["Elise","Lisa"],["Matteus"],["Maurits","Moritz"],["Tekla","Tea"],["Gerhard","Gert"],["Tryggve"],["Enar","Einar"],["Dagmar","Rigmor"],["Lennart","Leonard"],["Mikael","Mikaela"],["Helge"],["Ragnar","Ragna"],["Ludvig","Love"],["Evald","Osvald"],["Frans","Frank"],["Bror"],["Jenny","Jennifer"],["Birgitta","Britta"],["Nils"],["Ingrid","Inger"],["Harry","Harriet"],["Erling","Jarl"],["Valfrid","Manfred"],["Berit","Birgit"],["Stellan"],["Hedvig","Hillevi"],["Finn"],["Antonia","Toini"],["Lukas"],["Tore","Tor"],["Sibylla"],["Ursula","Yrsa"],["Marika","Marita"],["Severin","Sören"],["Evert","Eilert"],["Inga","Ingalill"],["Amanda","Rasmus"],["Sabina"],["Simon","Simone"],["Viola"],["Elsa","Isabella"],["Edit","Edgar"],"Allhelgonadagen",["Tobias","Tim"],["Hubert","Hugo"],["Sverker"],["Eugen","Eugenia"],["Gustav Adolf"],["Ingegerd","Ingela"],["Vendela"],["Teodor","Teodora"],["Martin","Martina"],["Mårten"],["Konrad","Kurt"],["Kristian","Krister"],["Emil","Emilia"],["Leopold"],["Vibeke","Viveka"],["Naemi","Naima"],["Lillemor","Moa"],["Elisabet","Lisbet"],["Pontus","Marina"],["Helga","Olga"],["Cecilia","Sissela"],["Klemens"],["Gudrun","Rune"],["Katarina","Katja"],["Linus"],["Astrid","Asta"],["Malte"],["Sune"],["Andreas","Anders"],["Oskar","Ossian"],["Beata","Beatrice"],["Lydia","Cornelia"],["Barbara","Barbro"],["Sven"],["Nikolaus","Niklas"],["Angela","Angelika"],["Virginia"],["Anna"],["Malin","Malena"],["Daniel","Daniela"],["Alexander","Alexis"],["Lucia"],["Sten","Sixten"],["Gottfrid"],["Assar"],["Stig"],["Abraham"],["Isak"],["Israel","Moses"],["Tomas"],["Natanael","Jonatan"],["Adam"],["Eva"],"Juldagen",["Stefan","Staffan"],["Johannes","Johan"],["Benjamin"],["Natalia","Natalie"],["Abel","Set"],["Sylvester"]];
@@ -179,6 +221,11 @@ function specialDays(y) {
     [ymd(y, 11, 23), 'Drottningens födelsedag', '', 1], [ymd(y, 11, 24), 'Julafton'], [ymd(y, 11, 25), 'Juldagen', 'r', 1],
     [ymd(y, 11, 26), 'Annandag jul', 'r'], [ymd(y, 11, 31), 'Nyårsafton']
   ];
+  const nthSun = (m, from, dir) => { for (let i = 0; i < 7; i++) { const x = ymd(y, m, from + dir * i); if (x.getDay() === 0) return x; } };
+  const xmas = ymd(y, 11, 25), adv1 = add(xmas, -(xmas.getDay() || 7) - 21);
+  list.push([add(E, -47), 'Fettisdagen'], [ymd(y, 2, 14), 'Pi-dagen'], [ymd(y, 2, 25), 'Våffeldagen'], [nthSun(2, 31, -1), 'Sommartid börjar'],
+    [ymd(y, 3, 23), 'Världsbokdagen'], [nthSun(4, 31, -1), 'Mors dag'], [ymd(y, 9, 4), 'Kanelbullens dag'], [nthSun(9, 31, -1), 'Vintertid börjar'],
+    [nthSun(10, 8, 1), 'Fars dag'], [adv1, 'Första advent'], [add(adv1, 7), 'Andra advent'], [add(adv1, 14), 'Tredje advent'], [add(adv1, 21), 'Fjärde advent']);
   if (y % 4 === 2) { for (let i = 8; i <= 14; i++) if (ymd(y, 8, i).getDay() === 0) list.push([ymd(y, 8, i), 'Valdagen', '', 1]); }
   return list;
 }
@@ -248,7 +295,23 @@ function render() {
     '<div class="row moon">' + moonSvg(m) + '<span class="k">' + esc(m.name) + '</span><span class="v">' + Math.round(m.lit * 100) + ' % belyst</span></div>';
   for (const b of document.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', b.dataset.t === tab);
   for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', b.dataset.l === lang);
+  $('histDate').textContent = $('dateLine').textContent;
+  renderUpcoming();
   loadHistory(d);
+}
+
+const MSH = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+function renderUpcoming() {
+  const n = new Date(), t0 = ymd(n.getFullYear(), n.getMonth(), n.getDate()), end = t0.valueOf() + 366 * DAY;
+  const items = [n.getFullYear(), n.getFullYear() + 1].flatMap(specialDays).filter(x => x[0] >= t0 && x[0] < end).sort((a, b) => a[0] - b[0]);
+  const days = x => Math.round((x[0] - t0) / DAY);
+  const when = k => k === 0 ? 'Idag' : k === 1 ? 'Imorgon' : 'om ' + k + ' dagar';
+  const nx = items.find(x => days(x) > 0) || items[0];
+  $('nextHero').innerHTML = nx ? '<div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div>' : '';
+  $('upList').innerHTML = items.map(x => {
+    const k = days(x), tags = [WD[x[0].getDay()], x[2] ? 'röd dag' : '', x[3] ? 'flaggdag' : ''].filter(Boolean).join(' · ');
+    return '<div class="up"><div class="cal' + (x[2] ? ' red' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + '<small>' + esc(tags[0].toUpperCase() + tags.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(when(k)) + '</div></div>';
+  }).join('');
 }
 
 let req = 0;
@@ -298,17 +361,24 @@ function drawHist(data, fresh) {
 $('city').innerHTML = CITIES.map((c, i) => '<option value="' + i + '">' + esc(c[0]) + '</option>').join('');
 $('city').value = city;
 $('city').onchange = e => { city = +e.target.value; store.set('idag-city', city); render(); };
-$('prevBtn').onclick = () => { offset--; showAll = false; render(); };
-$('nextBtn').onclick = () => { offset++; showAll = false; render(); };
+for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => { offset += +b.dataset.step; showAll = false; render(); };
 $('todayBtn').onclick = () => { offset = 0; showAll = false; render(); };
 for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { tab = b.dataset.t; showAll = false; render(); };
 for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => { lang = b.dataset.l; store.set('idag-lang', lang); showAll = false; render(); };
-document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.key === 'ArrowLeft') $('prevBtn').click(); if (e.key === 'ArrowRight') $('nextBtn').click(); });
+const pager = $('pager'), dots = [...document.querySelectorAll('.dots button')];
+let page = 1;
+const goPage = (i, smooth) => { page = Math.max(0, Math.min(2, i)); pager.scrollTo({left: page * pager.clientWidth, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'}); markDots(); };
+const markDots = () => dots.forEach((d, i) => d.setAttribute('aria-current', i === page));
+pager.addEventListener('scroll', () => { const i = Math.round(pager.scrollLeft / pager.clientWidth); if (i !== page) { page = i; markDots(); } }, {passive: true});
+dots.forEach((d, i) => d.onclick = () => goPage(i, true));
+new ResizeObserver(() => goPage(page, false)).observe(pager);
+document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.key === 'ArrowLeft') goPage(page - 1, true); if (e.key === 'ArrowRight') goPage(page + 1, true); });
 let lastDay = new Date().getDate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; } if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; goPage(1, false); } if (!document.hidden) render(); });
 setInterval(() => { if (offset === 0 && !document.hidden) { const n = new Date(); $('nowmark').style.left = (n.getHours() * 60 + n.getMinutes()) / 1440 * 100 + '%'; } }, 60000);
 if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
 render();
+goPage(1, false);
 }
 </script>
 </body>
