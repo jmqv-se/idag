@@ -47,6 +47,7 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .cal b{display:block;font-size:20px;line-height:26px;font-weight:600}
 .cal.red span{background:#ff3b30}
 .up .t{flex:1}
+.flag{display:inline-block;width:1.25em;height:.78em;vertical-align:-.02em;margin-left:2px;border-radius:2px;box-shadow:0 0 0 .5px #0003}
 .up .t small{display:block;font-size:13px;color:var(--dim)}
 .up .d{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
 .up .d.soon{color:var(--orange);font-weight:600}
@@ -160,7 +161,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <div class="card hero" id="nextHero"></div>
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
- <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka.</p>
+ <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
 </div></section>
 </div>
 <nav class="dots" aria-label="Sidor"><button data-p="0" aria-label="Historia"></button><button data-p="1" aria-label="Idag"></button><button data-p="2" aria-label="Kommande"></button></nav>
@@ -245,6 +246,7 @@ function moonSvg(m) {
   const path = 'M22 2A' + r + ' ' + r + ' 0 0 ' + sweep + ' 22 42A' + Math.abs(k) + ' ' + r + ' 0 0 ' + (k > 0 ? 1 - sweep : sweep) + ' 22 2Z';
   return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--fill)"/><path d="' + path + '" fill="#f5e9b8"/></svg>';
 }
+const FLAG = '<svg class="flag" viewBox="0 0 16 10" role="img" aria-label="Flaggdag"><title>Flaggdag</title><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 function render() {
@@ -258,9 +260,9 @@ function render() {
   const nd = NAMES[idx];
   $('names').textContent = Array.isArray(nd) ? nd.join(', ') : nd;
   const sp = specialDays(y).filter(s => same(s[0], d));
-  const bits = sp.map(s => s[1] + (s[2] ? ' (röd dag)' : '') + (s[3] ? ' · Flaggdag' : ''));
+  const bits = sp.map(s => esc(s[1] + (s[2] ? ' (röd dag)' : '')) + (s[3] ? ' ' + FLAG : ''));
   if (!Array.isArray(nd)) bits.unshift('Ingen namnsdag idag');
-  $('special').textContent = bits.join(' · ');
+  $('special').innerHTML = bits.join(' · ');
   $('special').hidden = !bits.length;
 
   const [cn, lat, lng] = CITIES[city] || CITIES[0];
@@ -310,8 +312,8 @@ function renderUpcoming() {
   const nx = items.find(x => days(x) > 0) || items[0];
   $('nextHero').innerHTML = nx ? '<div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div>' : '';
   $('upList').innerHTML = items.map(x => {
-    const k = days(x), tags = [WD[x[0].getDay()], x[2] ? 'röd dag' : '', x[3] ? 'flaggdag' : ''].filter(Boolean).join(' · ');
-    return '<div class="up"><div class="cal' + (x[2] ? ' red' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + '<small>' + esc(tags[0].toUpperCase() + tags.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(when(k)) + '</div></div>';
+    const k = days(x), tags = [WD[x[0].getDay()], x[2] ? 'röd dag' : ''].filter(Boolean).join(' · ');
+    return '<div class="up"><div class="cal' + (x[2] ? ' red' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(tags[0].toUpperCase() + tags.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(when(k)) + '</div></div>';
   }).join('');
 }
 
