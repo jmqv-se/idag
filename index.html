@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Idag</title>
-<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum på tre sidor man sveper mellan: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar historiska händelser och kända personer födda samma dag, samt en nedräkning till kommande helg- och specialdagar. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
+<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum på tre sidor man sveper mellan: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar historiska händelser och kända personer födda samma dag, samt en nedräkning till kommande helg- och specialdagar där man kan lägga till egna dagar, till exempel skollov. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
 <meta name="description" content="Kul fakta om dagens datum: namnsdag, dagsljus, månfas och historiska händelser.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -47,9 +47,30 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .cal b{display:block;font-size:20px;line-height:26px;font-weight:600}
 .cal.red span{background:#ff3b30}
 .up .t{flex:1}
+button.up{width:100%;font:inherit;color:inherit;text-align:left;border-radius:0}
+.cal.own span{background:var(--blue)}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:92dvh;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0006}
+dialog[open]{animation:up .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}}
+#ownForm{padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+#ownForm .bar{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+#ownForm .bar button{min-height:44px;padding:0 4px}
+#ownForm .strong{font-weight:600}
+#ownForm label.row{cursor:text}
+#ownForm input[type=text],#ownForm input[type=date]{font:inherit;font-size:17px;color:var(--ink);background:none;border:0;text-align:right;flex:1;min-height:32px;outline:none}
+#ownForm input[type=date]{flex:none;-webkit-appearance:none;appearance:none;color:var(--blue)}
+.switch{-webkit-appearance:none;appearance:none;flex:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px #00000026;transition:transform .2s}
+.switch:checked{background:#34c759}.switch:checked::after{transform:translateX(20px)}
+.hint{margin:8px 16px 0;font-size:13px;color:var(--dim)}
+.err{margin:8px 16px;font-size:15px;color:#ff3b30;min-height:1em}
+.err:empty{display:none}
+.del{width:100%;min-height:44px;color:#ff3b30;font-size:17px}
+.card:has(> .del[hidden]){display:none}
 .flag{display:inline-block;width:1.25em;height:.78em;vertical-align:-.02em;margin-left:2px;border-radius:2px;box-shadow:0 0 0 .5px #0003}
 .up .t small{display:block;font-size:13px;color:var(--dim)}
-.up .d{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.up .d{color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;max-width:8.5em}
 .up .d.soon{color:var(--orange);font-weight:600}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 4px 4px}
 h1{margin:0;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:.01em}
@@ -156,7 +177,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
 
 </div></section>
 <section class="page" id="pNext" aria-label="Kommande dagar"><div class="inner">
- <header><h1>Kommande</h1></header>
+ <header><h1>Kommande</h1><div class="nav"><button class="today" id="addBtn"><span aria-hidden="true">+ </span>Egen dag</button></div></header>
  <p class="sub">Helg- och specialdagar, räknat från idag</p>
  <div class="card hero" id="nextHero"></div>
  <h2>Det kommande året</h2>
@@ -164,6 +185,20 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
 </div></section>
 </div>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+ <form id="ownForm" novalidate>
+  <div class="bar"><button type="button" id="fCancel">Avbryt</button><b id="sheetTitle">Ny dag</b><button type="submit" class="strong">Spara</button></div>
+  <div class="card">
+   <label class="row"><span class="k">Namn</span><input id="fName" type="text" maxlength="60" placeholder="t.ex. Sportlov" autocomplete="off" enterkeyhint="done"></label>
+   <label class="row"><span class="k">Från</span><input id="fFrom" type="date"></label>
+   <label class="row"><span class="k">Till</span><input id="fTo" type="date"></label>
+   <label class="row"><span class="k">Upprepa varje år</span><input id="fRep" type="checkbox" class="switch"></label>
+  </div>
+  <p class="hint">Lämna "Till" tomt om det bara är en dag. Dagarna sparas bara på den här telefonen.</p>
+  <p class="err" id="fErr" role="alert"></p>
+  <div class="card"><button type="button" id="fDel" class="del" hidden>Ta bort dagen</button></div>
+ </form>
+</dialog>
 <nav class="dots" aria-label="Sidor"><button data-p="0" aria-label="Historia"></button><button data-p="1" aria-label="Idag"></button><button data-p="2" aria-label="Kommande"></button></nav>
 <script>
 {
@@ -261,6 +296,7 @@ function render() {
   $('names').textContent = Array.isArray(nd) ? nd.join(', ') : nd;
   const sp = specialDays(y).filter(s => same(s[0], d));
   const bits = sp.map(s => esc(s[1] + (s[2] ? ' (röd dag)' : '')) + (s[3] ? ' ' + FLAG : ''));
+  for (const o of ownOccurrences(d, new Date(d.valueOf() + 1))) bits.push(esc(o[1]));
   if (!Array.isArray(nd)) bits.unshift('Ingen namnsdag idag');
   $('special').innerHTML = bits.join(' · ');
   $('special').hidden = !bits.length;
@@ -304,18 +340,77 @@ function render() {
 }
 
 const MSH = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+const pd = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? ymd(+m[1], m[2] - 1, +m[3]) : null; };
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+let own = store.get('idag-egna', []);
+if (!Array.isArray(own)) own = [];
+function ownOccurrences(from, to) {
+  const out = [];
+  for (const o of own) {
+    const f = pd(o.f), t = pd(o.t) || f;
+    if (!f || !o.n) continue;
+    const len = Math.max(0, Math.round((t - f) / DAY));
+    const years = o.r ? [from.getFullYear() - 1, from.getFullYear(), from.getFullYear() + 1] : [f.getFullYear()];
+    for (const y of years) {
+      const st = ymd(y, f.getMonth(), f.getDate()), en = ymd(y, f.getMonth(), f.getDate() + len);
+      if (en >= from && st < to) out.push([st, o.n, '', 0, {id: o.id, end: en, len}]);
+    }
+  }
+  return out;
+}
 function renderUpcoming() {
-  const n = new Date(), t0 = ymd(n.getFullYear(), n.getMonth(), n.getDate()), end = t0.valueOf() + 366 * DAY;
-  const items = [n.getFullYear(), n.getFullYear() + 1].flatMap(specialDays).filter(x => x[0] >= t0 && x[0] < end).sort((a, b) => a[0] - b[0]);
+  const n = new Date(), t0 = ymd(n.getFullYear(), n.getMonth(), n.getDate()), end = new Date(t0.valueOf() + 366 * DAY);
+  const items = [n.getFullYear(), n.getFullYear() + 1].flatMap(specialDays).filter(x => x[0] >= t0 && x[0] < end)
+    .concat(ownOccurrences(t0, end)).sort((a, b) => a[0] - b[0]);
   const days = x => Math.round((x[0] - t0) / DAY);
   const when = k => k === 0 ? 'Idag' : k === 1 ? 'Imorgon' : 'om ' + k + ' dagar';
+  const status = x => {
+    const k = days(x);
+    if (x[4] && k <= 0 && x[4].len) { const left = Math.round((x[4].end - t0) / DAY); return left === 0 ? 'Sista dagen' : 'Pågår, ' + left + (left === 1 ? ' dag' : ' dagar') + ' kvar'; }
+    return when(k);
+  };
+  const span = x => x[4] && x[4].len ? x[0].getDate() + ' ' + MSH[x[0].getMonth()] + '–' + x[4].end.getDate() + ' ' + MSH[x[4].end.getMonth()] : '';
   const nx = items.find(x => days(x) > 0) || items[0];
   $('nextHero').innerHTML = nx ? '<div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div>' : '';
   $('upList').innerHTML = items.map(x => {
-    const k = days(x), tags = [WD[x[0].getDay()], x[2] ? 'röd dag' : ''].filter(Boolean).join(' · ');
-    return '<div class="up"><div class="cal' + (x[2] ? ' red' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(tags[0].toUpperCase() + tags.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(when(k)) + '</div></div>';
+    const k = days(x), tags = x[4] ? ['Egen dag', span(x) || WD[x[0].getDay()]] : [WD[x[0].getDay()], x[2] ? 'röd dag' : ''];
+    const txt = tags.filter(Boolean).join(' · '), tag = x[4] ? 'button' : 'div';
+    return '<' + tag + ' class="up' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '"><div class="cal' + (x[2] ? ' red' : x[4] ? ' own' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(status(x)) + '</div></' + tag + '>';
   }).join('');
+  for (const b of document.querySelectorAll('.up.mine')) b.onclick = () => openSheet(b.dataset.id);
 }
+
+const sheet = $('sheet');
+let editing = null;
+function openSheet(id) {
+  const o = own.find(x => x.id === id);
+  editing = o ? o.id : null;
+  $('sheetTitle').textContent = o ? 'Ändra dag' : 'Ny dag';
+  $('fName').value = o ? o.n : '';
+  $('fFrom').value = o ? o.f : iso(new Date());
+  $('fTo').value = o ? (o.t || '') : '';
+  $('fRep').checked = o ? !!o.r : false;
+  $('fDel').hidden = !o;
+  $('fErr').textContent = '';
+  try { sheet.showModal(); } catch (_) { sheet.setAttribute('open', ''); }
+  setTimeout(() => { if (!o) $('fName').focus(); }, 50);
+}
+function closeSheet() { try { sheet.close(); } catch (_) { sheet.removeAttribute('open'); } }
+function saveOwn() { store.set('idag-egna', own); render(); }
+$('addBtn').onclick = () => openSheet(null);
+$('fCancel').onclick = closeSheet;
+$('ownForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('fName').value.trim(), f = $('fFrom').value, t = $('fTo').value;
+  if (!n) { $('fErr').textContent = 'Skriv ett namn på dagen.'; return; }
+  if (!pd(f)) { $('fErr').textContent = 'Välj ett datum.'; return; }
+  if (t && pd(t) < pd(f)) { $('fErr').textContent = 'Slutdatumet kan inte vara före startdatumet.'; return; }
+  const rec = {id: editing || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n: n.slice(0, 60), f, t: t && t !== f ? t : '', r: $('fRep').checked};
+  own = editing ? own.map(x => x.id === editing ? rec : x) : own.concat(rec);
+  saveOwn(); closeSheet();
+});
+$('fDel').onclick = () => { own = own.filter(x => x.id !== editing); saveOwn(); closeSheet(); };
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 
 let req = 0;
 async function loadHistory(d) {
