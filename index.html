@@ -183,7 +183,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
- <p class="foot">Version 2026-12-21.9</p>
+ <p class="foot">Version 2026-12-21.10</p>
 </div></section>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -322,7 +322,7 @@ function render() {
     'Dagen är <b>' + Math.abs(diff) + ' min ' + (diff > 0 ? 'längre' : 'kortare') + '</b> än igår.';
 
   const m = moon(d), upcoming = [];
-  for (const yy of [y, y + 1]) for (const x of specialDays(yy)) if (['Julafton', 'Midsommarafton', 'Nyårsafton', 'Påskafton', 'Valborgsmässoafton och Konungens födelsedag'].includes(x[1]) && x[0] > d) upcoming.push(x);
+  for (const yy of [y, y + 1]) for (const x of specialDays(yy)) if (['Julafton', 'Midsommarafton', 'Nyårsafton', 'Påskafton', 'Valborgsmässoafton och Konungens födelsedag', 'Kanelbullens dag', 'Halloween', 'Första advent', 'Lucia'].includes(x[1]) && x[0] > d) upcoming.push(x);
   upcoming.sort((a, b) => a[0] - b[0]);
   const nx = upcoming[0], until = nx ? Math.round((nx[0] - d) / DAY) : 0;
   const rows = [
