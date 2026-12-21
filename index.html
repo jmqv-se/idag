@@ -47,6 +47,9 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .cal b{display:block;font-size:20px;line-height:26px;font-weight:600}
 .cal.red span{background:#ff3b30}
 .up .t{flex:1}
+.ico{flex:none;width:28px;height:28px}
+.hero{display:flex;align-items:center;gap:12px}.hx{flex:1}
+.ico.lg{width:56px;height:56px}
 button.up{width:100%;font:inherit;color:inherit;text-align:left;border-radius:0}
 .cal.own span{background:var(--blue)}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:92dvh;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink)}
@@ -183,7 +186,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
- <p class="foot">Version 2026-12-21.10</p>
+ <p class="foot">Version 2026-12-21.11</p>
 </div></section>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -283,6 +286,56 @@ function moonSvg(m) {
   return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--fill)"/><path d="' + path + '" fill="#f5e9b8"/></svg>';
 }
 const FLAG = '<svg class="flag" viewBox="0 0 16 10" role="img" aria-label="Flaggdag"><title>Flaggdag</title><rect width="16" height="10" fill="#006aa7"/><rect x="5" width="2" height="10" fill="#fecc00"/><rect y="4" width="16" height="2" fill="#fecc00"/></svg>';
+const G = '#34c759', R = '#ff3b30', Y = '#ffcc00', O = '#ff9500', B = '#007aff', P = '#af52de', BR = '#a2672d', K = 'currentColor';
+const flame = (x, y) => `<path d="M${x} ${y - 3.2}c1.3 1.4 1.4 2.6 0 3.4c-1.4-.8-1.3-2 0-3.4z" fill="${O}"/>`;
+const advent = n => `<rect x="2" y="20" width="20" height="2" rx="1" fill="${BR}"/>` + [4, 9, 14, 19].map((x, i) => `<rect x="${x - 1.4}" y="11" width="2.8" height="9" rx=".6" fill="#f2f2f7" stroke="#c7c7cc" stroke-width=".6"/>` + (i < n ? flame(x, 10.6) : `<path d="M${x} 11v-1.2" stroke="#8e8e93" stroke-width=".8"/>`)).join('');
+const ICONS = {
+  fireworks: `<g stroke-width="1.8" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a, i) => `<path d="M12 12m${(4 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(4 * Math.sin(a * Math.PI / 180)).toFixed(1)}l${(5 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(5 * Math.sin(a * Math.PI / 180)).toFixed(1)}" stroke="${[R, Y, B, P][i % 4]}"/>`).join('')}</g><circle cx="12" cy="12" r="1.6" fill="${Y}"/>`,
+  star: `<path d="M12 2.5l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.2 1.4-6.4-4.9-4.4 6.5-.7z" fill="${Y}"/>`,
+  heart: c => `<path d="M12 20.5C5 15.6 2.5 12.3 2.5 8.8 2.5 6 4.6 4 7.1 4c2 0 3.4 1.1 4.9 2.9C13.5 5.1 14.9 4 16.9 4c2.5 0 4.6 2 4.6 4.8 0 3.5-2.5 6.8-9.5 11.7z" fill="${c}"/>`,
+  venus: `<circle cx="12" cy="9" r="5" fill="none" stroke="${P}" stroke-width="2.2"/><path d="M12 14v8M8.5 18.5h7" stroke="${P}" stroke-width="2.2" stroke-linecap="round"/>`,
+  pi: `<text x="12" y="18" text-anchor="middle" font-size="17" font-weight="700" font-family="-apple-system,system-ui,serif" fill="${B}">π</text>`,
+  semla: `<path d="M3 14h18c0 4-4 6.5-9 6.5S3 18 3 14z" fill="#e0a95b"/><path d="M4 14c0-2.5 2-4 4-3.6C9 8.6 11 8 12 8s3 .6 4 2.4c2-.4 4 1.1 4 3.6z" fill="#fff" stroke="#d1d1d6" stroke-width=".8"/><path d="M6 9.2c1-3.5 11-3.5 12 0-2-1.4-10-1.4-12 0z" fill="#e0a95b"/><circle cx="12" cy="5.6" r=".5" fill="#fff"/><circle cx="10" cy="6.4" r=".5" fill="#fff"/><circle cx="14" cy="6.3" r=".5" fill="#fff"/>`,
+  waffle: `<path d="M12 20.5C5 15.6 2.5 12.3 2.5 8.8 2.5 6 4.6 4 7.1 4c2 0 3.4 1.1 4.9 2.9C13.5 5.1 14.9 4 16.9 4c2.5 0 4.6 2 4.6 4.8 0 3.5-2.5 6.8-9.5 11.7z" fill="#e9b25c"/><path d="M7 5v10M12 7v12M17 5v10M3 9h18M4 13.5h16" stroke="#b97b2a" stroke-width="1.1"/>`,
+  cross: `<path d="M12 3v18M7 8h10" stroke="${BR}" stroke-width="2.6" stroke-linecap="round"/>`,
+  egg: `<path d="M12 2.5c-4 0-7 6-7 10.5 0 4.3 3 7.5 7 7.5s7-3.2 7-7.5C19 8.5 16 2.5 12 2.5z" fill="${Y}"/><path d="M5.4 11.5l2.3-1.6 2.2 1.6 2.1-1.6 2.2 1.6 2.1-1.6 2.3 1.6" fill="none" stroke="${R}" stroke-width="1.4"/><path d="M5.2 15h13.6" stroke="${G}" stroke-width="1.4"/>`,
+  bonfire: `<path d="M12 3c3 3.5 5 6 5 9.5a5 5 0 01-10 0c0-1.6.6-2.8 1.6-4 .2 1.4.9 2.4 1.9 2.8C10 9 10.6 5.8 12 3z" fill="${O}"/><path d="M12 10c1.6 1.8 2.4 3 2.4 4.6a2.4 2.4 0 01-4.8 0c0-1.4.9-2.8 2.4-4.6z" fill="${Y}"/><path d="M4 21l16-3M20 21L4 18" stroke="${BR}" stroke-width="2.2" stroke-linecap="round"/>`,
+  rose: `<path d="M12 12v9M12 17c-2-.2-3.4-1.2-4-3 2 .1 3.3 1 4 3zM12 18.5c2-.2 3.4-1.2 4-3-2 .1-3.3 1-4 3z" stroke="${G}" stroke-width="1.6" fill="${G}"/><path d="M12 13c-3.3 0-5-2.3-5-5.2 0-1.2.4-2.5 1.2-3.6 1 1 2.3 1.4 3.8.6 1.5.8 2.8.4 3.8-.6.8 1.1 1.2 2.4 1.2 3.6 0 2.9-1.7 5.2-5 5.2z" fill="${R}"/>`,
+  cloud: `<g stroke="${Y}" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v3M5 5l2 2M19 5l-2 2"/></g><path d="M7 19a4 4 0 01-.4-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 19z" fill="#8ec5ff"/>`,
+  flame: `<path d="M12 2.5c3.5 4 6 7 6 11a6 6 0 01-12 0c0-2 .8-3.5 2-5 .2 1.7 1 3 2.3 3.4C9.8 8.6 10.4 5.5 12 2.5z" fill="${R}"/><path d="M12 11c1.8 2 2.8 3.4 2.8 5a2.8 2.8 0 01-5.6 0c0-1.6 1-3 2.8-5z" fill="${Y}"/>`,
+  maypole: `<path d="M12 2v19.5" stroke="#2e9e4f" stroke-width="2.6" stroke-linecap="round"/><path d="M3.5 7h17" stroke="#2e9e4f" stroke-width="2.6" stroke-linecap="round"/><circle cx="5.6" cy="11.4" r="3.4" fill="none" stroke="#2e9e4f" stroke-width="2.2"/><circle cx="18.4" cy="11.4" r="3.4" fill="none" stroke="#2e9e4f" stroke-width="2.2"/><circle cx="12" cy="4" r="1" fill="${Y}"/><circle cx="8.5" cy="7" r=".9" fill="${R}"/><circle cx="15.5" cy="7" r=".9" fill="#5ac8fa"/><circle cx="5.6" cy="14.8" r=".9" fill="${Y}"/><circle cx="18.4" cy="14.8" r=".9" fill="${Y}"/><circle cx="12" cy="12" r=".9" fill="${R}"/><circle cx="12" cy="17" r=".9" fill="#5ac8fa"/>`,
+  flower: `${[0, 72, 144, 216, 288].map(a => `<ellipse cx="12" cy="6.8" rx="3" ry="4.2" fill="#ff8fc7" transform="rotate(${a} 12 12)"/>`).join('')}<circle cx="12" cy="12" r="3" fill="${Y}"/>`,
+  crown: `<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 10H5z" fill="${Y}" stroke="#d4a300" stroke-width=".8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="1.4" fill="${R}"/><path d="M5 20h14" stroke="#d4a300" stroke-width="1.6" stroke-linecap="round"/>`,
+  globe: `<circle cx="12" cy="12" r="9" fill="#5ac8fa"/><path d="M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18M3.5 9h17M3.5 15h17" fill="none" stroke="#fff" stroke-width="1.2"/>`,
+  pumpkin: `<path d="M12 6.5c-1.3-.9-3-1-4.5-.3-3.3 1.4-5 4.7-4.3 8.4.7 3.5 3.6 5.4 6.6 4.6.8.6 1.5.8 2.2.8s1.4-.2 2.2-.8c3 .8 5.9-1.1 6.6-4.6.7-3.7-1-7-4.3-8.4-1.5-.7-3.2-.6-4.5.3z" fill="${O}"/><path d="M12 7v12.5M8.6 7.2c-1.6 3-1.6 8.5 0 11.8M15.4 7.2c1.6 3 1.6 8.5 0 11.8" fill="none" stroke="#d96d00" stroke-width="1"/><path d="M12 7c0-2 .6-3.4 2-4.3" stroke="${G}" stroke-width="2" stroke-linecap="round" fill="none"/>`,
+  candle: `<rect x="9.5" y="9" width="5" height="12" rx="1" fill="#f2f2f7" stroke="#c7c7cc" stroke-width=".8"/>${flame(12, 8.4).replace('3.2', '4.5').replace('1.3 1.4 1.4 2.6 0 3.4c-1.4-.8-1.3-2 0-3.4', '1.9 2 2 3.8 0 5c-2-1.2-1.9-3 0-5')}`,
+  medal: `<path d="M8 2.5l4 7 4-7" fill="none" stroke="${B}" stroke-width="2.6"/><circle cx="12" cy="15" r="6" fill="${Y}" stroke="#d4a300" stroke-width="1"/><path d="M12 12l.9 2 2.1.2-1.6 1.4.5 2.1-1.9-1.1-1.9 1.1.5-2.1L9 14.2l2.1-.2z" fill="#d4a300"/>`,
+  lucia: `<ellipse cx="12" cy="19" rx="9" ry="2.8" fill="${G}"/><circle cx="6" cy="18.4" r=".9" fill="${R}"/><circle cx="17.5" cy="18.8" r=".9" fill="${R}"/>` + [5, 9.7, 14.3, 19].map((x, i) => `<rect x="${x - 1.1}" y="${i % 3 ? 9.6 : 11}" width="2.2" height="${i % 3 ? 8 : 6.6}" rx=".5" fill="#f2f2f7" stroke="#c7c7cc" stroke-width=".5"/>` + flame(x, i % 3 ? 9.2 : 10.6)).join(''),
+  tree: `<path d="M12 2l4.5 6H14l5 6.5h-3L21 20H3l5-5.5H5L10 8H7.5z" fill="${G}"/><rect x="10.5" y="20" width="3" height="2.5" fill="${BR}"/><circle cx="12" cy="2.6" r="1.4" fill="${Y}"/><circle cx="10" cy="11" r=".9" fill="${R}"/><circle cx="14" cy="15.5" r=".9" fill="${R}"/><circle cx="8.5" cy="17.5" r=".9" fill="${Y}"/>`,
+  gift: `<rect x="3.5" y="9" width="17" height="12" rx="1.5" fill="${R}"/><rect x="2.5" y="7" width="19" height="4" rx="1" fill="#ff6961"/><path d="M12 7v14" stroke="${Y}" stroke-width="2.4"/><path d="M12 7c-1.5-3.5-5.5-4-5.5-1.5S10 7 12 7zM12 7c1.5-3.5 5.5-4 5.5-1.5S14 7 12 7z" fill="none" stroke="${Y}" stroke-width="1.6"/>`,
+  bun: `<circle cx="12" cy="12.5" r="8.5" fill="#d08a3c"/><path d="M12 12.5c0-1 1.6-1.4 2.2-.2.8 1.6-.8 3.6-2.8 3.4-2.8-.2-3.8-3.4-2.4-5.4 1.8-2.6 6-2.4 7.4.6 1.6 3.4-.6 7-4.4 7.2" fill="none" stroke="#8a5320" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="9" r=".6" fill="#fff"/><circle cx="15.5" cy="8" r=".6" fill="#fff"/><circle cx="16.5" cy="16" r=".6" fill="#fff"/><circle cx="7.6" cy="15.6" r=".6" fill="#fff"/>`,
+  tie: `<path d="M9 3h6l-1.4 3 2.6 11L12 21.5 7.8 17l2.6-11z" fill="${B}"/><path d="M10 9.5l5 3M9.4 13.5l5.6 3" stroke="#5ac8fa" stroke-width="1.2"/>`,
+  clock: `<circle cx="12" cy="12" r="8.5" fill="none" stroke="${B}" stroke-width="2"/><path d="M12 7v5l3.2 2" fill="none" stroke="${B}" stroke-width="2" stroke-linecap="round"/>`,
+  ballot: `<rect x="3.5" y="11" width="17" height="10" rx="1.5" fill="${B}"/><path d="M8.5 11V3.5h7V11" fill="#fff" stroke="#c7c7cc" stroke-width=".8"/><path d="M10 7.5l1.4 1.4L14 6" fill="none" stroke="${G}" stroke-width="1.6" stroke-linecap="round"/><rect x="7" y="10.3" width="10" height="1.4" rx=".7" fill="#0051a8"/>`,
+  book: `<path d="M12 6c-2-1.6-5-2-8.5-1.5v14c3.5-.5 6.5-.1 8.5 1.5 2-1.6 5-2 8.5-1.5v-14C17 4 14 4.4 12 6z" fill="#fff" stroke="${B}" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v14" stroke="${B}" stroke-width="1.6"/>`,
+  advent1: advent(1), advent2: advent(2), advent3: advent(3), advent4: advent(4)
+};
+const ICON_FOR = {
+  'Nyårsdagen': 'fireworks', 'Nyårsafton': 'fireworks', 'Trettondedag jul': 'star', 'Alla hjärtans dag': ['heart', R], 'Internationella kvinnodagen': 'venus',
+  'Pi-dagen': 'pi', 'Fettisdagen': 'semla', 'Våffeldagen': 'waffle', 'Långfredagen': 'cross', 'Påskafton': 'egg', 'Påskdagen': 'egg', 'Annandag påsk': 'egg',
+  'Valborgsmässoafton och Konungens födelsedag': 'bonfire', 'Första maj': 'rose', 'Kristi himmelsfärdsdag': 'cloud', 'Pingstdagen': 'flame',
+  'Sveriges nationaldag': 'crown', 'Midsommarafton': 'maypole', 'Midsommardagen': 'flower', 'Konungens namnsdag': 'crown', 'Kronprinsessans namnsdag': 'crown',
+  'Kronprinsessans födelsedag': 'crown', 'Drottningens namnsdag': 'crown', 'Drottningens födelsedag': 'crown', 'FN-dagen': 'globe', 'Halloween': 'pumpkin',
+  'Alla helgons dag': 'candle', 'Gustav Adolfsdagen': 'crown', 'Nobeldagen': 'medal', 'Lucia': 'lucia', 'Julafton': 'gift', 'Juldagen': 'tree', 'Annandag jul': 'tree',
+  'Första advent': 'advent1', 'Andra advent': 'advent2', 'Tredje advent': 'advent3', 'Fjärde advent': 'advent4', 'Kanelbullens dag': 'bun',
+  'Mors dag': ['heart', '#ff6fb5'], 'Fars dag': 'tie', 'Sommartid börjar': 'clock', 'Vintertid börjar': 'clock', 'Valdagen': 'ballot', 'Världsbokdagen': 'book'
+};
+function dayIcon(name) {
+  const k = ICON_FOR[name];
+  if (!k) return '<span class="ico"></span>';
+  const v = Array.isArray(k) ? ICONS[k[0]](k[1]) : ICONS[k];
+  return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + v + '</svg>';
+}
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 
 function render() {
@@ -372,11 +425,11 @@ function renderUpcoming() {
   };
   const span = x => x[4] && x[4].len ? x[0].getDate() + ' ' + MSH[x[0].getMonth()] + '–' + x[4].end.getDate() + ' ' + MSH[x[4].end.getMonth()] : '';
   const nx = items.find(x => days(x) > 0) || items[0];
-  $('nextHero').innerHTML = nx ? '<div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div>' : '';
+  $('nextHero').innerHTML = nx ? '<div class="hx"><div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div></div>' + (nx[4] ? '' : dayIcon(nx[1]).replace('class="ico"', 'class="ico lg"')) : '';
   $('upList').innerHTML = items.map(x => {
     const k = days(x), tags = x[4] ? [x[4].len ? 'Egen period' : 'Egen dag', span(x) || WD[x[0].getDay()]] : [WD[x[0].getDay()], x[2] ? 'röd dag' : ''];
     const txt = tags.filter(Boolean).join(' · '), tag = x[4] ? 'button' : 'div';
-    return '<' + tag + ' class="up' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '"><div class="cal' + (x[2] ? ' red' : x[4] ? ' own' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div><div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(status(x)) + '</div></' + tag + '>';
+    return '<' + tag + ' class="up' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '"><div class="cal' + (x[2] ? ' red' : x[4] ? ' own' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div>' + (x[4] ? '' : dayIcon(x[1])) + '<div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(status(x)) + '</div></' + tag + '>';
   }).join('');
   for (const b of document.querySelectorAll('.up.mine')) b.onclick = () => openSheet(b.dataset.id);
 }
