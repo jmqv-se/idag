@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Idag</title>
+<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar samt historiska händelser och kända personer födda samma dag. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
+<meta name="description" content="Kul fakta om dagens datum: namnsdag, dagsljus, månfas och historiska händelser.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Idag">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#000,#fff);
+ --dim:light-dark(#3c3c4399,#ebebf599);--sep:light-dark(#3c3c434a,#54545899);--fill:light-dark(#7676801f,#7676803d);
+ --blue:light-dark(#007aff,#0a84ff);--orange:light-dark(#ff9500,#ff9f0a);--indigo:light-dark(#5856d6,#5e5ce6);
+ --night:light-dark(#2c3a7a,#1b2452);--day:light-dark(#ffd36b,#ffcc4d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);overflow-x:clip;
+ font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,"Helvetica Neue",sans-serif;letter-spacing:-.01em}
+main{max-width:680px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding:8px 4px 4px}
+h1{margin:0;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:.01em}
+.sub{margin:0 4px 16px;color:var(--dim);font-size:17px}
+.nav{display:flex;gap:6px}
+button,select{font:inherit;color:var(--blue);background:none;border:0;cursor:pointer;touch-action:manipulation}
+.icon{width:44px;height:44px;border-radius:22px;background:var(--fill);display:grid;place-items:center;font-size:22px;line-height:1}
+.icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.today{height:44px;padding:0 16px;border-radius:22px;background:var(--fill);font-weight:600}
+.today[hidden]{display:none}
+button:active,.row a:active{opacity:.5}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:12px}
+h2{margin:24px 20px 7px;font-size:13px;font-weight:400;text-transform:uppercase;letter-spacing:.02em;color:var(--dim)}
+h2:first-of-type{margin-top:8px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:44px;padding:11px 16px;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.row .k{flex:1;color:var(--ink)}
+.row .v{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.big{padding:16px}
+.name{font-size:28px;font-weight:700;line-height:1.15}
+.note{margin-top:4px;color:var(--dim);font-size:15px}
+.sky{padding:16px 16px 14px}
+.sky+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.sun3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.sun3 b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.sun3 span{font-size:13px;color:var(--dim)}
+.track{position:relative;height:28px;margin:16px 0 6px;border-radius:8px;background:var(--night);overflow:hidden}
+.track i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffb35c,var(--day) 20%,var(--day) 80%,#ffb35c)}
+.track u{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;text-decoration:none}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.delta{margin-top:10px;font-size:15px;color:var(--dim)}
+.delta b{color:var(--orange);font-weight:600}
+select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;min-height:44px;text-align:right;color:var(--dim)}
+.moon{display:flex;align-items:center;gap:14px}
+.moon svg{flex:none;width:44px;height:44px}
+.seg{display:flex;padding:2px;margin:0 0 8px;border-radius:9px;background:var(--fill)}
+.seg button{flex:1;min-height:32px;border-radius:7px;color:var(--ink);font-size:15px;font-weight:500}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#636366);box-shadow:0 3px 8px #0000001f,0 3px 1px #0000000a;font-weight:600}
+.segs{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.ev{display:flex;gap:12px;padding:12px 16px;position:relative;color:inherit;text-decoration:none}
+.ev+.ev::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.ev .y{flex:none;width:3.4em;font-weight:600;color:var(--blue);font-variant-numeric:tabular-nums}
+.ev p{margin:0;font-size:16px;line-height:1.35}
+.ev img{flex:none;width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--fill)}
+.more{width:100%;min-height:44px;padding:11px 16px;text-align:left;position:relative}
+.more::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
+.msg{padding:16px;color:var(--dim);font-size:15px}
+.foot{margin:20px 20px 0;font-size:13px;color:var(--dim)}
+.foot a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <h1 id="title">Idag</h1>
+  <div class="nav">
+   <button class="today" id="todayBtn" hidden>Idag</button>
+   <button class="icon" id="prevBtn" aria-label="Föregående dag"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <button class="icon" id="nextBtn" aria-label="Nästa dag"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+ </header>
+ <p class="sub" id="dateLine"></p>
+
+ <h2>Namnsdag</h2>
+ <div class="card big"><div class="name" id="names"></div><div class="note" id="special"></div></div>
+
+ <h2>Dagsljus</h2>
+ <div class="card">
+  <div class="sky">
+   <div class="sun3">
+    <div><b id="rise">–</b><span>Soluppgång</span></div>
+    <div><b id="len">–</b><span>Dagslängd</span></div>
+    <div><b id="set">–</b><span>Solnedgång</span></div>
+   </div>
+   <div class="track" aria-hidden="true"><i id="dayspan"></i><u id="nowmark" hidden></u></div>
+   <div class="ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+   <div class="delta" id="delta"></div>
+  </div>
+  <div class="row"><label class="k" for="city">Ort</label><select id="city"></select></div>
+ </div>
+
+ <h2>Om dagen</h2>
+ <div class="card" id="facts"></div>
+
+ <h2>Hände den här dagen</h2>
+ <div class="segs">
+  <div class="seg" role="group" aria-label="Visa"><button data-t="events" aria-pressed="true">Händelser</button><button data-t="births" aria-pressed="false">Födda</button></div>
+  <div class="seg" role="group" aria-label="Språk"><button data-l="sv" aria-pressed="true">SV</button><button data-l="en" aria-pressed="false">EN</button></div>
+ </div>
+ <div class="card" id="hist"><div class="msg">Laddar…</div></div>
+ <p class="foot">Historiska händelser kommer från Wikipedia och sparas så att de går att läsa utan nätet. Namnsdagar enligt Svenska Akademiens almanacka.</p>
+</main>
+<script>
+{
+const NAMES = ["Nyårsdagen",["Svea"],["Alfred","Alfrida"],["Rut"],["Hanna","Hannele"],["Kasper","Melker","Baltsar"],["August","Augusta"],["Erland"],["Gunnar","Gunder"],["Sigurd","Sigbritt"],["Jan","Jannike"],["Frideborg","Fridolf"],["Knut"],["Felix","Felicia"],["Laura","Lorentz"],["Hjalmar","Helmer"],["Anton","Tony"],["Hilda","Hildur"],["Henrik","Henry"],["Fabian","Sebastian"],["Agnes","Agneta"],["Vincent","Viktor"],["Frej","Freja"],["Erika"],["Paul","Pål"],["Bodil","Boel"],["Göte","Göta"],["Karl","Karla"],["Diana"],["Gunilla","Gunhild"],["Ivar","Joar"],["Max","Maximilian"],"Kyndelsmässodagen",["Disa","Hjördis"],["Ansgar","Anselm"],["Agata","Agda"],["Dorotea","Doris"],["Rikard","Dick"],["Berta","Bert"],["Fanny","Franciska"],["Iris"],["Yngve","Inge"],["Evelina","Evy"],["Agne","Ove"],["Valentin"],["Sigfrid"],["Julia","Julius"],["Alexandra","Sandra"],["Frida","Fritiof"],["Gabriella","Ella"],["Vivianne"],["Hilding"],["Pia"],["Torsten","Torun"],["Mattias","Mats"],["Sigvard","Sivert"],["Torgny","Torkel"],["Lage"],["Maria","Maja"],"Skottdagen",["Albin","Elvira"],["Ernst","Erna"],["Gunborg","Gunvor"],["Adrian","Adriana"],["Tora","Tove"],["Ebba","Ebbe"],["Camilla"],["Siv","Saga"],["Torbjörn","Torleif"],["Edla","Ada"],["Edvin","Egon"],["Viktoria","Regina"],["Greger"],["Matilda","Maud"],["Kristoffer","Christel"],["Herbert","Gilbert"],["Gertrud"],["Edvard","Edmund"],["Josef","Josefina"],["Joakim","Kim"],["Bengt"],["Kennet","Kent"],["Gerda","Gerd"],["Gabriel","Rafael"],"Marie bebådelsedag",["Emanuel"],["Rudolf","Ralf"],["Malkolm","Morgan"],["Jonas","Jens"],["Holger","Holmfrid"],["Ester","Noa"],["Harald","Hervor"],["Gudmund","Ingemund"],["Ferdinand","Nanna"],["Marianne","Marlene"],["Irene","Irja"],["Vilhelm","William"],["Irma","Irmelin"],["Nadja","Tanja"],["Otto","Ottilia"],["Ingvar","Ingvor"],["Ulf","Ylva"],["Liv"],["Artur","Douglas"],["Tiburtius"],["Olivia","Oliver"],["Patrik","Patricia"],["Elias","Elis"],["Valdemar","Volmar"],["Olaus","Ola"],["Amalia","Amelie"],["Anneli","Annika"],["Allan","Glenn"],["Georg","Göran"],["Vega"],["Markus"],["Teresia","Terese"],["Engelbrekt"],["Ture","Tyra"],["Tyko"],["Mariana"],["Valborg"],["Filip","Filippa"],["John","Jane"],["Monika","Mona"],["Gotthard","Erhard"],["Marit","Rita"],["Carina","Carita"],["Åke"],["Reidar","Reidun"],["Esbjörn","Styrbjörn"],["Märta","Märit"],["Charlotta","Lotta"],["Linnea","Linn"],["Halvard","Halvar"],["Sofia","Sonja"],["Ronald","Ronny"],["Rebecka","Ruben"],["Erik"],["Maj","Majken"],["Karolina","Carola"],["Konstantin","Conny"],["Hemming","Henning"],["Desideria","Desirée"],["Ivan","Vanja"],["Urban"],["Vilhelmina","Vilma"],["Beda","Blenda"],["Ingeborg","Borghild"],["Yvonne","Jeanette"],["Vera","Veronika"],["Petronella","Pernilla"],["Gun","Gunnel"],["Rutger","Roger"],["Ingemar","Gudmar"],["Solbritt","Solveig"],["Bo"],["Gustav","Gösta"],["Robert","Robin"],["Eivor","Majvor"],["Börje","Birger"],["Svante","Boris"],["Bertil","Berthold"],["Eskil"],["Aina","Aino"],["Håkan","Hakon"],["Margit","Margot"],["Axel","Axelina"],["Torborg","Torvald"],["Björn","Bjarne"],["Germund","Görel"],["Linda"],["Alf","Alvar"],["Paulina","Paula"],["Adolf","Alice"],"Johannes Döparens dag",["David","Salomon"],["Rakel","Lea"],["Selma","Fingal"],["Leo"],["Peter","Petra"],["Elof","Leif"],["Aron","Mirjam"],["Rosa","Rosita"],["Aurora"],["Ulrika","Ulla"],["Laila","Ritva"],["Esaias","Jessika"],["Klas"],["Kjell"],["Jörgen","Örjan"],["André","Andrea"],["Eleonora","Ellinor"],["Herman","Hermine"],["Joel","Judit"],["Folke"],["Ragnhild","Ragnvald"],["Reinhold","Reine"],["Bruno"],["Fredrik","Fritz"],["Sara"],["Margareta","Greta"],["Johanna"],["Magdalena","Madeleine"],["Emma","Emmy"],["Kristina","Kerstin"],["Jakob"],["Jesper","Jasmine"],["Marta"],["Botvid","Seved"],["Olof","Olle"],["Algot"],["Helena","Elin"],["Per"],["Karin","Kajsa"],["Tage"],["Arne","Arnold"],["Ulrik","Alrik"],["Alfons","Inez"],["Dennis","Denise"],["Silvia","Sylvia"],["Roland"],["Lars"],["Susanna"],["Klara"],["Kaj"],["Uno"],["Stella","Estelle"],["Brynolf"],["Verner","Valter"],["Ellen","Lena"],["Magnus","Måns"],["Bernhard","Bernt"],["Jon","Jonna"],["Henrietta","Henrika"],["Signe","Signhild"],["Bartolomeus"],["Lovisa","Louise"],["Östen"],["Rolf","Raoul"],["Fatima","Leila"],["Hans","Hampus"],["Albert","Albertina"],["Arvid","Vidar"],["Sam","Samuel"],["Justus","Justina"],["Alfhild","Alva"],["Gisela"],["Adela","Heidi"],["Lilian","Lilly"],["Kevin","Roy"],["Alma","Hulda"],["Anita","Annette"],["Tord","Turid"],["Dagny","Helny"],["Åsa","Åslög"],["Sture"],["Ida","Ronja"],["Sigrid","Siri"],["Dag","Daga"],["Hildegard","Magnhild"],["Orvar"],["Fredrika"],["Elise","Lisa"],["Matteus"],["Maurits","Moritz"],["Tekla","Tea"],["Gerhard","Gert"],["Tryggve"],["Enar","Einar"],["Dagmar","Rigmor"],["Lennart","Leonard"],["Mikael","Mikaela"],["Helge"],["Ragnar","Ragna"],["Ludvig","Love"],["Evald","Osvald"],["Frans","Frank"],["Bror"],["Jenny","Jennifer"],["Birgitta","Britta"],["Nils"],["Ingrid","Inger"],["Harry","Harriet"],["Erling","Jarl"],["Valfrid","Manfred"],["Berit","Birgit"],["Stellan"],["Hedvig","Hillevi"],["Finn"],["Antonia","Toini"],["Lukas"],["Tore","Tor"],["Sibylla"],["Ursula","Yrsa"],["Marika","Marita"],["Severin","Sören"],["Evert","Eilert"],["Inga","Ingalill"],["Amanda","Rasmus"],["Sabina"],["Simon","Simone"],["Viola"],["Elsa","Isabella"],["Edit","Edgar"],"Allhelgonadagen",["Tobias","Tim"],["Hubert","Hugo"],["Sverker"],["Eugen","Eugenia"],["Gustav Adolf"],["Ingegerd","Ingela"],["Vendela"],["Teodor","Teodora"],["Martin","Martina"],["Mårten"],["Konrad","Kurt"],["Kristian","Krister"],["Emil","Emilia"],["Leopold"],["Vibeke","Viveka"],["Naemi","Naima"],["Lillemor","Moa"],["Elisabet","Lisbet"],["Pontus","Marina"],["Helga","Olga"],["Cecilia","Sissela"],["Klemens"],["Gudrun","Rune"],["Katarina","Katja"],["Linus"],["Astrid","Asta"],["Malte"],["Sune"],["Andreas","Anders"],["Oskar","Ossian"],["Beata","Beatrice"],["Lydia","Cornelia"],["Barbara","Barbro"],["Sven"],["Nikolaus","Niklas"],["Angela","Angelika"],["Virginia"],["Anna"],["Malin","Malena"],["Daniel","Daniela"],["Alexander","Alexis"],["Lucia"],["Sten","Sixten"],["Gottfrid"],["Assar"],["Stig"],["Abraham"],["Isak"],["Israel","Moses"],["Tomas"],["Natanael","Jonatan"],["Adam"],["Eva"],"Juldagen",["Stefan","Staffan"],["Johannes","Johan"],["Benjamin"],["Natalia","Natalie"],["Abel","Set"],["Sylvester"]];
+const CITIES = [['Stockholm',59.33,18.07],['Göteborg',57.71,11.97],['Malmö',55.6,13],['Uppsala',59.86,17.64],['Västerås',59.61,16.55],['Örebro',59.27,15.21],['Linköping',58.41,15.62],['Helsingborg',56.05,12.69],['Jönköping',57.78,14.16],['Norrköping',58.59,16.19],['Lund',55.7,13.19],['Umeå',63.83,20.26],['Gävle',60.67,17.14],['Borås',57.72,12.94],['Södertälje',59.2,17.63],['Eskilstuna',59.37,16.51],['Halmstad',56.67,12.86],['Växjö',56.88,14.81],['Karlstad',59.4,13.51],['Sundsvall',62.39,17.31],['Östersund',63.18,14.64],['Trollhättan',58.28,12.29],['Luleå',65.58,22.15],['Skellefteå',64.75,20.95],['Kalmar',56.66,16.36],['Kristianstad',56.03,14.16],['Falun',60.61,15.63],['Karlskrona',56.16,15.59],['Visby',57.64,18.3],['Kiruna',67.86,20.23],['Haparanda',65.84,24.13],['Ystad',55.43,13.82]];
+const MON = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+const WD = ['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'];
+const $ = id => document.getElementById(id);
+const DAY = 864e5;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (_) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} } };
+
+let offset = 0, tab = 'events', lang = store.get('idag-lang', 'sv'), city = store.get('idag-city', 0), showAll = false;
+const ymd = (y, m, d) => new Date(y, m, d, 12);
+const base = () => { const n = new Date(); return ymd(n.getFullYear(), n.getMonth(), n.getDate() + offset); };
+const pad = n => String(n).padStart(2, '0');
+const hm = d => pad(d.getHours()) + '.' + pad(d.getMinutes());
+const dur = m => Math.floor(m / 60) + ' h ' + Math.round(m % 60) + ' min';
+const same = (a, b) => a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+// Sun position (after SunCalc, Vladimir Agafonkin, BSD-2)
+const rad = Math.PI / 180, J1970 = 2440588, J2000 = 2451545, J0 = .0009, e = rad * 23.4397;
+function sun(date, lat, lng) {
+  const lw = rad * -lng, phi = rad * lat, d = date.valueOf() / DAY - .5 + J1970 - J2000;
+  const n = Math.round(d - J0 - lw / (2 * Math.PI));
+  const ds = J0 + lw / (2 * Math.PI) + n;
+  const M = rad * (357.5291 + .98560028 * ds);
+  const L = M + rad * (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M)) + rad * 102.9372 + Math.PI;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const noon = J2000 + ds + .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+  const c = (Math.sin(-.833 * rad) - Math.sin(phi) * Math.sin(dec)) / (Math.cos(phi) * Math.cos(dec));
+  if (c < -1) return {polar: 'day'};
+  if (c > 1) return {polar: 'night'};
+  const w = Math.acos(c), set = J2000 + J0 + (w + lw) / (2 * Math.PI) + n + .0053 * Math.sin(M) - .0069 * Math.sin(2 * L);
+  const toDate = j => new Date((j + .5 - J1970) * DAY);
+  return {rise: toDate(noon - (set - noon)), set: toDate(set)};
+}
+const dayLen = s => s.polar ? (s.polar === 'day' ? 1440 : 0) : (s.set - s.rise) / 6e4;
+
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e2 = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e2 + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return ymd(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+}
+function specialDays(y) {
+  const E = easter(y), add = (d, n) => ymd(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const satIn = (m, d0) => { for (let i = 0; i < 7; i++) { const x = ymd(y, m, d0 + i); if (x.getDay() === 6) return x; } };
+  const mids = satIn(5, 20), allh = satIn(9, 31);
+  const list = [
+    [ymd(y, 0, 1), 'Nyårsdagen', 'r', 1], [ymd(y, 0, 6), 'Trettondedag jul', 'r'], [ymd(y, 0, 28), 'Konungens namnsdag', '', 1],
+    [ymd(y, 1, 14), 'Alla hjärtans dag'], [ymd(y, 2, 12), 'Kronprinsessans namnsdag', '', 1], [ymd(y, 2, 8), 'Internationella kvinnodagen'],
+    [add(E, -2), 'Långfredagen', 'r'], [add(E, -1), 'Påskafton'], [E, 'Påskdagen', 'r', 1], [add(E, 1), 'Annandag påsk', 'r'],
+    [ymd(y, 3, 30), 'Valborgsmässoafton och Konungens födelsedag', '', 1], [ymd(y, 4, 1), 'Första maj', 'r', 1],
+    [add(E, 39), 'Kristi himmelsfärdsdag', 'r'], [add(E, 49), 'Pingstdagen', 'r', 1], [ymd(y, 5, 6), 'Sveriges nationaldag', 'r', 1],
+    [add(mids, -1), 'Midsommarafton'], [mids, 'Midsommardagen', 'r', 1], [ymd(y, 6, 14), 'Kronprinsessans födelsedag', '', 1],
+    [ymd(y, 7, 8), 'Drottningens namnsdag', '', 1], [ymd(y, 9, 24), 'FN-dagen', '', 1], [ymd(y, 9, 31), 'Halloween'], [allh, 'Alla helgons dag', 'r'],
+    [ymd(y, 10, 6), 'Gustav Adolfsdagen', '', 1], [ymd(y, 11, 10), 'Nobeldagen', '', 1], [ymd(y, 11, 13), 'Lucia'],
+    [ymd(y, 11, 23), 'Drottningens födelsedag', '', 1], [ymd(y, 11, 24), 'Julafton'], [ymd(y, 11, 25), 'Juldagen', 'r', 1],
+    [ymd(y, 11, 26), 'Annandag jul', 'r'], [ymd(y, 11, 31), 'Nyårsafton']
+  ];
+  if (y % 4 === 2) { for (let i = 8; i <= 14; i++) if (ymd(y, 8, i).getDay() === 0) list.push([ymd(y, 8, i), 'Valdagen', '', 1]); }
+  return list;
+}
+function isoWeek(d) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), wd = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - wd);
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAY + 1) / 7);
+}
+function moon(d) {
+  const syn = 29.530588853, age = (((d - Date.UTC(2000, 0, 6, 18, 14)) / DAY) % syn + syn) % syn;
+  const names = ['Nymåne', 'Tilltagande skära', 'Första kvarteret', 'Tilltagande måne', 'Fullmåne', 'Avtagande måne', 'Sista kvarteret', 'Avtagande skära'];
+  return {age, name: names[Math.round(age / syn * 8) % 8], lit: (1 - Math.cos(2 * Math.PI * age / syn)) / 2, waxing: age < syn / 2};
+}
+function moonSvg(m) {
+  const r = 20, k = (1 - 2 * m.lit) * r, sweep = m.waxing ? 1 : 0;
+  const path = 'M22 2A' + r + ' ' + r + ' 0 0 ' + sweep + ' 22 42A' + Math.abs(k) + ' ' + r + ' 0 0 ' + (k > 0 ? 1 - sweep : sweep) + ' 22 2Z';
+  return '<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="var(--fill)"/><path d="' + path + '" fill="#f5e9b8"/></svg>';
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function render() {
+  const d = base(), now = new Date(), y = d.getFullYear();
+  const leap = new Date(y, 1, 29).getMonth() === 1, doy = Math.round((d - ymd(y, 0, 1)) / DAY) + 1, total = leap ? 366 : 365;
+  $('title').textContent = offset === 0 ? 'Idag' : offset === -1 ? 'Igår' : offset === 1 ? 'Imorgon' : WD[d.getDay()][0].toUpperCase() + WD[d.getDay()].slice(1);
+  $('dateLine').textContent = WD[d.getDay()][0].toUpperCase() + WD[d.getDay()].slice(1) + ' ' + d.getDate() + ' ' + MON[d.getMonth()] + ' ' + y;
+  $('todayBtn').hidden = offset === 0;
+
+  let idx = Math.round((ymd(2024, d.getMonth(), d.getDate()) - ymd(2024, 0, 1)) / DAY);
+  const nd = NAMES[idx];
+  $('names').textContent = Array.isArray(nd) ? nd.join(', ') : nd;
+  const sp = specialDays(y).filter(s => same(s[0], d));
+  const bits = sp.map(s => s[1] + (s[2] ? ' (röd dag)' : '') + (s[3] ? ' · Flaggdag' : ''));
+  if (!Array.isArray(nd)) bits.unshift('Ingen namnsdag idag');
+  $('special').textContent = bits.join(' · ');
+  $('special').hidden = !bits.length;
+
+  const [cn, lat, lng] = CITIES[city] || CITIES[0];
+  const s = sun(d, lat, lng), sy = sun(ymd(y, d.getMonth(), d.getDate() - 1), lat, lng);
+  const L = dayLen(s), raw = L - dayLen(sy), diff = Math.round(raw), secs = Math.round(Math.abs(raw) * 60);
+  if (s.polar) {
+    $('rise').textContent = $('set').textContent = '–';
+    $('len').textContent = s.polar === 'day' ? '24 h' : '0 h';
+    $('dayspan').style.cssText = s.polar === 'day' ? 'left:0;width:100%' : 'width:0';
+  } else {
+    $('rise').textContent = hm(s.rise); $('set').textContent = hm(s.set); $('len').textContent = dur(L);
+    const p = t => (t.getHours() * 60 + t.getMinutes()) / 1440 * 100;
+    $('dayspan').style.cssText = 'left:' + p(s.rise) + '%;width:' + (p(s.set) - p(s.rise)) + '%';
+  }
+  const nm = $('nowmark'); nm.hidden = offset !== 0; nm.style.left = (now.getHours() * 60 + now.getMinutes()) / 1440 * 100 + '%';
+  const sol = d.getMonth() === 11 && d.getDate() >= 20 || d.getMonth() === 5 && d.getDate() >= 19 && d.getDate() <= 22;
+  $('delta').innerHTML = s.polar === 'day' ? 'Midnattssol i ' + esc(cn) + '! Solen går inte ner alls.' : s.polar === 'night' ? 'Polarnatt i ' + esc(cn) + '. Solen går inte upp alls.' :
+    secs === 0 ? 'Dagen är lika lång som igår.' :
+    diff === 0 ? 'Dagen är bara <b>' + secs + ' sekunder ' + (raw > 0 ? 'längre' : 'kortare') + '</b> än igår' + (sol ? ', vi är precis vid solståndet.' : '.') :
+    'Dagen är <b>' + Math.abs(diff) + ' min ' + (diff > 0 ? 'längre' : 'kortare') + '</b> än igår.';
+
+  const m = moon(d), upcoming = [];
+  for (const yy of [y, y + 1]) for (const x of specialDays(yy)) if (['Julafton', 'Midsommarafton', 'Nyårsafton', 'Påskafton', 'Valborgsmässoafton och Konungens födelsedag'].includes(x[1]) && x[0] > d) upcoming.push(x);
+  upcoming.sort((a, b) => a[0] - b[0]);
+  const nx = upcoming[0], until = nx ? Math.round((nx[0] - d) / DAY) : 0;
+  const rows = [
+    ['Vecka', isoWeek(d)],
+    ['Dag i året', doy + ' av ' + total],
+    ['Kvar av året', (total - doy) + ' dagar'],
+    nx ? ['Dagar till ' + nx[1].replace(' och Konungens födelsedag', '').toLowerCase(), until] : null
+  ].filter(Boolean);
+  $('facts').innerHTML = rows.map(r => '<div class="row"><span class="k">' + esc(r[0]) + '</span><span class="v">' + esc(r[1]) + '</span></div>').join('') +
+    '<div class="row moon">' + moonSvg(m) + '<span class="k">' + esc(m.name) + '</span><span class="v">' + Math.round(m.lit * 100) + ' % belyst</span></div>';
+  for (const b of document.querySelectorAll('[data-t]')) b.setAttribute('aria-pressed', b.dataset.t === tab);
+  for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', b.dataset.l === lang);
+  loadHistory(d);
+}
+
+let req = 0;
+async function loadHistory(d) {
+  const mm = pad(d.getMonth() + 1), dd = pad(d.getDate()), key = 'idag-otd-' + lang + '-' + mm + dd, mine = ++req;
+  let data = store.get(key, null);
+  if (data) drawHist(data, false);
+  else $('hist').innerHTML = '<div class="msg">Laddar…</div>';
+  if (data && Date.now() - (data.at || 0) < 30 * DAY) return;
+  try {
+    const r = await fetch('https://' + lang + '.wikipedia.org/api/rest_v1/feed/onthisday/all/' + mm + '/' + dd, {headers: {'Api-User-Agent': 'Idag-hemskarmsapp'}});
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), slim = a => (a || []).map(x => {
+      const p = (x.pages || [])[0] || {};
+      return {y: x.year, t: x.text, u: p.content_urls && p.content_urls.mobile && p.content_urls.mobile.page, i: p.thumbnail && p.thumbnail.source};
+    });
+    data = {at: Date.now(), selected: slim(j.selected), events: slim(j.events), births: slim(j.births)};
+    store.set(key, data);
+    if (mine === req) drawHist(data, true);
+  } catch (_) {
+    if (mine === req && !data) $('hist').innerHTML = '<div class="msg">' + (navigator.onLine === false ? 'Du är offline. Händelserna laddas nästa gång du har nätet.' : 'Kunde inte hämta händelser just nu. Försök igen om en stund.') + '</div>';
+  }
+}
+function drawHist(data, fresh) {
+  let list;
+  if (tab === 'events') {
+    const seen = new Set(), all = [];
+    for (const x of [...(data.selected || []), ...(data.events || [])]) if (!seen.has(x.t)) { seen.add(x.t); all.push(x); }
+    list = all;
+  } else list = data.births || [];
+  list = list.filter(x => x.t).sort((a, b) => b.y - a.y);
+  if (!list.length) { $('hist').innerHTML = '<div class="msg">Inget hittades för den här dagen.</div>'; return; }
+  let shown = list;
+  if (!showAll && list.length > 8) {
+    const pick = list.filter(x => x.i).slice(0, 4), rest = list.filter(x => !pick.includes(x));
+    const step = rest.length / (8 - pick.length);
+    for (let i = 0; i < 8 - pick.length; i++) pick.push(rest[Math.floor(i * step)]);
+    shown = pick.sort((a, b) => b.y - a.y);
+  }
+  $('hist').innerHTML = shown.map(x => {
+    const tag = x.u ? 'a' : 'div', href = x.u ? ' href="' + esc(x.u) + '" target="_blank" rel="noopener"' : '';
+    return '<' + tag + ' class="ev"' + href + '><span class="y">' + esc(x.y) + '</span><p>' + esc(x.t) + '</p>' + (x.i ? '<img src="' + esc(x.i) + '" alt="" loading="lazy">' : '') + '</' + tag + '>';
+  }).join('') + (list.length > 8 ? '<button class="more" id="moreBtn">' + (showAll ? 'Visa färre' : 'Visa alla ' + list.length) + '</button>' : '');
+  const mb = $('moreBtn'); if (mb) mb.onclick = () => { showAll = !showAll; drawHist(data); };
+}
+
+$('city').innerHTML = CITIES.map((c, i) => '<option value="' + i + '">' + esc(c[0]) + '</option>').join('');
+$('city').value = city;
+$('city').onchange = e => { city = +e.target.value; store.set('idag-city', city); render(); };
+$('prevBtn').onclick = () => { offset--; showAll = false; render(); };
+$('nextBtn').onclick = () => { offset++; showAll = false; render(); };
+$('todayBtn').onclick = () => { offset = 0; showAll = false; render(); };
+for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { tab = b.dataset.t; showAll = false; render(); };
+for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => { lang = b.dataset.l; store.set('idag-lang', lang); showAll = false; render(); };
+document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.key === 'ArrowLeft') $('prevBtn').click(); if (e.key === 'ArrowRight') $('nextBtn').click(); });
+let lastDay = new Date().getDate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; } if (!document.hidden) render(); });
+setInterval(() => { if (offset === 0 && !document.hidden) { const n = new Date(); $('nowmark').style.left = (n.getHours() * 60 + n.getMinutes()) / 1440 * 100 + '%'; } }, 60000);
+if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
+render();
+}
+</script>
+</body>
+</html>
