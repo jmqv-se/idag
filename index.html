@@ -183,6 +183,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
+ <p class="foot">Version 2026-12-21.9</p>
 </div></section>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -490,7 +491,18 @@ document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') r
 let lastDay = new Date().getDate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; goPage(1, false); } if (!document.hidden) render(); });
 setInterval(() => { if (offset === 0 && !document.hidden) { const n = new Date(); $('nowmark').style.left = (n.getHours() * 60 + n.getMinutes()) / 1440 * 100 + '%'; } }, 60000);
-if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (_) {} }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  try {
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      addEventListener('online', check);
+    }).catch(() => {});
+  } catch (_) {}
+}
 render();
 goPage(1, false);
 }
