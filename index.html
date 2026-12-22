@@ -46,11 +46,14 @@ body{margin:0;background:var(--bg);color:var(--ink);
 .cal span{display:block;font-size:10px;font-weight:600;text-transform:uppercase;line-height:16px;color:#fff;background:#8e8e93}
 .cal b{display:block;font-size:20px;line-height:26px;font-weight:600}
 .cal.red span{background:#ff3b30}
+.lines{flex:1;display:flex;flex-direction:column}
+.ln{display:flex;align-items:center;gap:12px;min-height:44px}
+.ln+.ln{border-top:.5px solid var(--sep);margin-top:6px;padding-top:6px}
 .up .t{flex:1}
 .ico{flex:none;width:28px;height:28px}
 .hero{display:flex;align-items:center;gap:12px}.hx{flex:1}
 .ico.lg{width:56px;height:56px}
-button.up{width:100%;font:inherit;color:inherit;text-align:left;border-radius:0}
+button.ln{width:100%;font:inherit;color:inherit;text-align:left;border-radius:0;padding-left:0;padding-right:0}
 .cal.own span{background:var(--blue)}
 dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:92dvh;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#0006}
@@ -186,7 +189,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
- <p class="foot">Version 2026-12-21.13</p>
+ <p class="foot">Version 2026-12-22.1</p>
 </div></section>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -427,12 +430,19 @@ function renderUpcoming() {
   const span = x => x[4] && x[4].len ? x[0].getDate() + ' ' + MSH[x[0].getMonth()] + '–' + x[4].end.getDate() + ' ' + MSH[x[4].end.getMonth()] : '';
   const nx = items.find(x => days(x) > 0) || items[0];
   $('nextHero').innerHTML = nx ? '<div class="hx"><div class="n">' + esc(nx[1]) + '</div><div class="c"><b>' + esc(when(days(nx))) + '</b> · ' + esc(WD[nx[0].getDay()] + ' ' + nx[0].getDate() + ' ' + MON[nx[0].getMonth()]) + '</div></div>' + (nx[4] ? '' : dayIcon(nx[1]).replace('class="ico"', 'class="ico lg"')) : '';
-  $('upList').innerHTML = items.map(x => {
-    const k = days(x), tags = x[4] ? [x[4].len ? 'Egen period' : 'Egen dag', span(x) || WD[x[0].getDay()]] : [WD[x[0].getDay()], x[2] ? 'röd dag' : ''];
-    const txt = tags.filter(Boolean).join(' · '), tag = x[4] ? 'button' : 'div';
-    return '<' + tag + ' class="up' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '"><div class="cal' + (x[2] ? ' red' : x[4] ? ' own' : '') + '"><span>' + MSH[x[0].getMonth()] + '</span><b>' + x[0].getDate() + '</b></div>' + (x[4] ? '' : dayIcon(x[1])) + '<div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small></div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + esc(status(x)) + '</div></' + tag + '>';
+  const groups = [];
+  for (const x of items) { const g = groups[groups.length - 1]; if (g && g[0][0].valueOf() === x[0].valueOf()) g.push(x); else groups.push([x]); }
+  $('upList').innerHTML = groups.map(g => {
+    const d0 = g[0][0], red = g.some(x => x[2]), allOwn = g.every(x => x[4]);
+    const lines = g.map((x, i) => {
+      const k = days(x), tags = x[4] ? [x[4].len ? 'Egen period' : 'Egen dag', span(x) || (i ? '' : WD[d0.getDay()])] : [i ? '' : WD[d0.getDay()], x[2] ? 'röd dag' : ''];
+      const txt = tags.filter(Boolean).join(' · '), tag = x[4] ? 'button' : 'div';
+      return '<' + tag + ' class="ln' + (x[4] ? ' mine" data-id="' + esc(x[4].id) + '" aria-label="Ändra ' + esc(x[1]) : '') + '">' + (x[4] ? '<span class="ico"></span>' : dayIcon(x[1])) +
+        '<div class="t">' + esc(x[1]) + (x[3] ? ' ' + FLAG : '') + (txt ? '<small>' + esc(txt[0].toUpperCase() + txt.slice(1)) + '</small>' : '') + '</div><div class="d' + (k <= 7 ? ' soon' : '') + '">' + (i && status(x) === status(g[i - 1]) ? '' : esc(status(x))) + '</div></' + tag + '>';
+    }).join('');
+    return '<div class="up"><div class="cal' + (red ? ' red' : allOwn ? ' own' : '') + '"><span>' + MSH[d0.getMonth()] + '</span><b>' + d0.getDate() + '</b></div><div class="lines">' + lines + '</div></div>';
   }).join('');
-  for (const b of document.querySelectorAll('.up.mine')) b.onclick = () => openSheet(b.dataset.id);
+  for (const b of document.querySelectorAll('.ln.mine')) b.onclick = () => openSheet(b.dataset.id);
 }
 
 const sheet = $('sheet');

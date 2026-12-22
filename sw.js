@@ -1,6 +1,6 @@
 // Idag – service worker. Nätet först för sidan, så att nya versioner syns direkt.
 // Cachen används bara när telefonen är offline.
-const VERSION = '2026-12-21.13';
+const VERSION = '2026-12-22.1';
 const CACHE = 'idag-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
