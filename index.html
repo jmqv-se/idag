@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Idag</title>
-<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum på tre sidor man sveper mellan: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, veckonummer, helg- och flaggdagar historiska händelser och kända personer födda samma dag, samt en nedräkning till kommande helg- och specialdagar där man kan lägga till egna dagar, till exempel skollov. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
+<meta name="claude:search" content="Idag är en liten app för iPhonens hemskärm som visar kul fakta om dagens datum på tre sidor man sveper mellan: namnsdag, soluppgång, solnedgång och dagslängd för vald ort, månfas, dagens väder för telefonens position, veckonummer, helg- och flaggdagar historiska händelser och kända personer födda samma dag, samt en nedräkning till kommande helg- och specialdagar där man kan lägga till egna dagar, till exempel skollov. Man kan bläddra mellan datum och välja händelser på svenska eller engelska. Ser ut som en vanlig iOS-app med grupperade listor och ljust och mörkt läge.">
 <meta name="description" content="Kul fakta om dagens datum: namnsdag, dagsljus, månfas och historiska händelser.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -97,7 +97,16 @@ h2:first-of-type{margin-top:8px}
 .row .k{flex:1;color:var(--ink)}
 .row .v{color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
 .big{padding:16px}
-.name{font-size:28px;font-weight:700;line-height:1.15}
+.name{font-size:clamp(20px,6vw,28px);font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.pair h2{margin-top:8px}.pair h2+h2{margin-left:16px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.split>.wx{border-left:.5px solid var(--sep)}
+.wx .now{display:flex;align-items:center;gap:8px}
+.wx .now svg{flex:none;width:40px;height:40px}
+.wx .temp{font-size:clamp(24px,7vw,32px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.wx .desc{margin-top:6px;font-size:15px}
+.wx .note{font-size:13px}
 .note{margin-top:4px;color:var(--dim);font-size:15px}
 .sky{padding:16px 16px 14px}
 .sky+.row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:.5px solid var(--sep)}
@@ -160,8 +169,11 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  </header>
  <p class="sub" id="dateLine"></p>
 
- <h2>Namnsdag</h2>
- <div class="card big"><div class="name" id="names"></div><div class="note" id="special"></div></div>
+ <div class="pair"><h2>Namnsdag</h2><h2>Väder</h2></div>
+ <div class="card split">
+  <div class="big"><div class="name" id="names"></div><div class="note" id="special"></div></div>
+  <div class="big wx" id="wx"><div class="note">Hämtar väder…</div></div>
+ </div>
 
  <h2>Om dagen</h2>
  <div class="card" id="facts"></div>
@@ -180,6 +192,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
   </div>
   <div class="row"><label class="k" for="city">Ort</label><select id="city"></select></div>
  </div>
+ <p class="foot">Väder från <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> för telefonens position. Om positionen är avstängd används vald ort.</p>
 
 </div></section>
 <section class="page" id="pNext" aria-label="Kommande dagar"><div class="inner">
@@ -189,7 +202,7 @@ select{appearance:none;-webkit-appearance:none;font-size:17px;padding:0 0 0 8px;
  <h2>Det kommande året</h2>
  <div class="card" id="upList"></div>
  <p class="foot">Röda dagar och flaggdagar enligt svensk almanacka. Flaggan visar att det är allmän flaggdag.</p>
- <p class="foot">Version 2026-12-22.1</p>
+ <p class="foot">Version 2026-12-24.1</p>
 </div></section>
 </div>
 <dialog id="sheet" aria-labelledby="sheetTitle">
@@ -394,6 +407,7 @@ function render() {
   for (const b of document.querySelectorAll('[data-l]')) b.setAttribute('aria-pressed', b.dataset.l === lang);
   $('histDate').textContent = $('dateLine').textContent;
   renderUpcoming();
+  drawWeather();
   loadHistory(d);
 }
 
@@ -416,6 +430,79 @@ function ownOccurrences(from, to) {
   }
   return out;
 }
+
+// Väder från Open-Meteo (gratis, ingen nyckel) för telefonens position, vald ort som reserv
+const WX = {0: ['Klart', 'clear'], 1: ['Mest klart', 'clear'], 2: ['Halvklart', 'partly'], 3: ['Mulet', 'cloud'], 45: ['Dimma', 'fog'], 48: ['Rimfrostdimma', 'fog'],
+  51: ['Lätt duggregn', 'rain'], 53: ['Duggregn', 'rain'], 55: ['Tätt duggregn', 'rain'], 56: ['Underkylt duggregn', 'sleet'], 57: ['Underkylt duggregn', 'sleet'],
+  61: ['Lätt regn', 'rain'], 63: ['Regn', 'rain'], 65: ['Kraftigt regn', 'rain'], 66: ['Underkylt regn', 'sleet'], 67: ['Underkylt regn', 'sleet'],
+  71: ['Lätt snöfall', 'snow'], 73: ['Snöfall', 'snow'], 75: ['Kraftigt snöfall', 'snow'], 77: ['Snökorn', 'snow'],
+  80: ['Regnskurar', 'rain'], 81: ['Regnskurar', 'rain'], 82: ['Kraftiga skurar', 'rain'], 85: ['Snöbyar', 'snow'], 86: ['Kraftiga snöbyar', 'snow'],
+  95: ['Åska', 'thunder'], 96: ['Åska med hagel', 'thunder'], 99: ['Åska med hagel', 'thunder']};
+const CLOUD = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M6 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.4A3.3 3.3 0 0116.2 18z" style="fill:${c}"/>`;
+const SUN = (cx, cy, r) => `<g stroke="#ffcc00" stroke-width="1.6" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(a => { const c = Math.cos(a * Math.PI / 180), d = Math.sin(a * Math.PI / 180); return `<path d="M${(cx + c * (r + 2)).toFixed(1)} ${(cy + d * (r + 2)).toFixed(1)}L${(cx + c * (r + 4)).toFixed(1)} ${(cy + d * (r + 4)).toFixed(1)}"/>`; }).join('')}</g><circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffcc00"/>`;
+const MOONI = (cx, cy, r) => `<path d="M${cx + r * .3} ${cy - r}a${r} ${r} 0 1 0 ${r * .7} ${r * 1.55}A${r * .8} ${r * .8} 0 0 1 ${cx + r * .3} ${cy - r}z" fill="#ffd60a"/>`;
+const DROPS = (c, sym) => [7, 11.5, 16].map((x, i) => sym === 'snow' ? `<text x="${x}" y="${21.5 + (i % 2)}" font-size="5" text-anchor="middle" fill="#8ec5ff">✱</text>` : `<path d="M${x} ${19 + (i % 2)}l-1 3" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`).join('');
+function wxIcon(kind, day) {
+  const grey = 'light-dark(#aeb4be,#8e8e93)', g = 'light-dark(#c7ccd4,#aeaeb2)';
+  const inner = {
+    clear: day ? SUN(12, 12, 5) : MOONI(12, 12, 7),
+    partly: (day ? SUN(9, 9, 3.6) : MOONI(9, 9, 5)) + CLOUD(4, 4, .85, g),
+    cloud: CLOUD(1, 1, 1, g),
+    fog: CLOUD(1, -2, 1, g) + `<path d="M4 19h16M6 22h12" style="stroke:${grey}" stroke-width="1.6" stroke-linecap="round"/>`,
+    rain: CLOUD(1, -2, 1, grey) + DROPS('#0a84ff', 'rain'),
+    sleet: CLOUD(1, -2, 1, grey) + DROPS('#0a84ff', 'rain').replace(/stroke="#0a84ff"/, 'stroke="#8ec5ff"'),
+    snow: CLOUD(1, -2, 1, grey) + DROPS('', 'snow'),
+    thunder: CLOUD(1, -2, 1, grey) + '<path d="M12.5 15l-3 4.5h3l-1.5 4 4.5-6h-3l1.5-2.5z" fill="#ffcc00"/>'
+  }[kind] || CLOUD(1, 1, 1, g);
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + inner + '</svg>';
+}
+const deg = v => Math.round(v).toString().replace('-', '−') + '°';
+let wxData = store.get('idag-wx', null), wxBusy = false, wxWhy = '';
+function nearestCity(lat, lng) {
+  let best = null, bd = 1e9;
+  for (const c of CITIES) { const d = (c[1] - lat) ** 2 + ((c[2] - lng) * Math.cos(lat * rad)) ** 2; if (d < bd) { bd = d; best = c; } }
+  return Math.sqrt(bd) * 111 < 60 ? best[0] : '';
+}
+function getPos() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lng: p.coords.longitude}), e => { wxWhy = e && e.code === 1 ? 'denied' : 'fail'; res(null); }, {maximumAge: 30 * 60000, timeout: 10000});
+  });
+}
+async function loadWeather(force) {
+  if (wxBusy) return;
+  if (!force && wxData && Date.now() - wxData.at < 30 * 60000) return;
+  wxBusy = true;
+  try {
+    let pos = await getPos(), place;
+    if (pos) { place = nearestCity(pos.lat, pos.lng); place = place ? 'Nära ' + place : 'Din position'; }
+    else { const c = CITIES[city] || CITIES[0]; pos = {lat: c[1], lng: c[2]}; place = c[0] + (wxWhy === 'denied' ? ' (positionen är avstängd)' : ''); }
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + pos.lat.toFixed(2) + '&longitude=' + pos.lng.toFixed(2) +
+      '&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&past_days=1&forecast_days=8';
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    wxData = {at: Date.now(), place, cur: j.current, daily: j.daily};
+    store.set('idag-wx', wxData);
+  } catch (_) {}
+  wxBusy = false;
+  drawWeather();
+}
+function drawWeather() {
+  const el = $('wx'), d = base(), key = iso(d);
+  if (!wxData || !wxData.daily) { el.innerHTML = '<div class="note">' + (navigator.onLine === false ? 'Väder visas när du har nät.' : wxBusy ? 'Hämtar väder…' : 'Kunde inte hämta vädret.') + '</div>'; return; }
+  const i = (wxData.daily.time || []).indexOf(key);
+  if (i < 0) { el.innerHTML = '<div class="note">Ingen prognos för den här dagen.</div><div class="note">' + esc(wxData.place) + '</div>'; return; }
+  const code = offset === 0 && wxData.cur ? wxData.cur.weather_code : wxData.daily.weather_code[i], w = WX[code] || ['', 'cloud'];
+  const big = offset === 0 && wxData.cur ? deg(wxData.cur.temperature_2m) : deg(wxData.daily.temperature_2m_max[i]);
+  const day = offset === 0 && wxData.cur ? wxData.cur.is_day !== 0 : true;
+  const old = Date.now() - wxData.at > 3 * 3600000 ? ' · uppdaterat ' + new Date(wxData.at).toLocaleTimeString('sv-SE', {hour: '2-digit', minute: '2-digit'}) : '';
+  el.innerHTML = '<div class="now">' + wxIcon(w[1], day) + '<span class="temp">' + big + '</span></div>' +
+    '<div class="desc">' + (offset > 0 ? 'Prognos: ' : offset < 0 ? 'Var: ' : '') + esc(offset > 0 ? w[0].toLowerCase() : offset < 0 ? w[0].toLowerCase() : w[0]) + '</div>' +
+    '<div class="note">Max ' + deg(wxData.daily.temperature_2m_max[i]) + ' · min ' + deg(wxData.daily.temperature_2m_min[i]) + '</div>' +
+    '<div class="note">' + esc(wxData.place + old) + '</div>';
+}
+
 function renderUpcoming() {
   const n = new Date(), t0 = ymd(n.getFullYear(), n.getMonth(), n.getDate()), end = new Date(t0.valueOf() + 366 * DAY);
   const items = [n.getFullYear(), n.getFullYear() + 1].flatMap(specialDays).filter(x => x[0] >= t0 && x[0] < end)
@@ -539,7 +626,7 @@ function drawHist(data, fresh) {
 
 $('city').innerHTML = CITIES.map((c, i) => '<option value="' + i + '">' + esc(c[0]) + '</option>').join('');
 $('city').value = city;
-$('city').onchange = e => { city = +e.target.value; store.set('idag-city', city); render(); };
+$('city').onchange = e => { city = +e.target.value; store.set('idag-city', city); render(); if (wxData && !/^Nära|^Din/.test(wxData.place)) loadWeather(true); };
 for (const b of document.querySelectorAll('[data-step]')) b.onclick = () => { offset += +b.dataset.step; showAll = false; render(); };
 $('todayBtn').onclick = () => { offset = 0; showAll = false; render(); };
 for (const b of document.querySelectorAll('[data-t]')) b.onclick = () => { tab = b.dataset.t; showAll = false; render(); };
@@ -553,7 +640,7 @@ dots.forEach((d, i) => d.onclick = () => goPage(i, true));
 new ResizeObserver(() => goPage(page, false)).observe(pager);
 document.addEventListener('keydown', e => { if (e.target.tagName === 'SELECT') return; if (e.key === 'ArrowLeft') goPage(page - 1, true); if (e.key === 'ArrowRight') goPage(page + 1, true); });
 let lastDay = new Date().getDate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; goPage(1, false); } if (!document.hidden) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && new Date().getDate() !== lastDay) { lastDay = new Date().getDate(); offset = 0; goPage(1, false); } if (!document.hidden) { render(); loadWeather(false); } });
 setInterval(() => { if (offset === 0 && !document.hidden) { const n = new Date(); $('nowmark').style.left = (n.getHours() * 60 + n.getMinutes()) / 1440 * 100 + '%'; } }, 60000);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
   try {
@@ -569,6 +656,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 render();
 goPage(1, false);
+loadWeather(false);
 }
 </script>
 </body>
